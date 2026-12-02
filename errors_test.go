@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 func TestErrorCodesListsEveryCode(t *testing.T) {

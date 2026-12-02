@@ -3,8 +3,8 @@
 A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup, for tools that read and
 rewrite source: linters, formatters and codemods.
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/cstrlcs/forma.svg)](https://pkg.go.dev/github.com/cstrlcs/forma)
-[![CI](https://github.com/cstrlcs/forma/actions/workflows/ci.yml/badge.svg)](https://github.com/cstrlcs/forma/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/fndtn-sh/forma.svg)](https://pkg.go.dev/github.com/fndtn-sh/forma)
+[![CI](https://github.com/fndtn-sh/forma/actions/workflows/ci.yml/badge.svg)](https://github.com/fndtn-sh/forma/actions/workflows/ci.yml)
 
 Every node carries its byte span, and the tree is the one the source spells, not the one a
 browser builds. `Parse` never fails: it reports every place where a browser or the framework's
@@ -15,7 +15,7 @@ the standard library.
 ## Install
 
 ```sh
-go get github.com/cstrlcs/forma@latest
+go get github.com/fndtn-sh/forma@latest
 ```
 
 forma supports the two latest Go releases, Go 1.26 and 1.27.
@@ -44,7 +44,7 @@ li {17 29}
 
 `forma.Vue()`, `forma.Astro()`, `forma.Svelte()` and `forma.Angular()` read the other
 languages, and a `forma.Dialect`'s fields describe a language of your own. See the
-[package documentation](https://pkg.go.dev/github.com/cstrlcs/forma) for the tree, the dialects
+[package documentation](https://pkg.go.dev/github.com/fndtn-sh/forma) for the tree, the dialects
 and every error code.
 
 ## License

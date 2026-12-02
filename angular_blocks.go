@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cstrlcs/forma/internal/jsscan"
+	"github.com/fndtn-sh/forma/internal/jsscan"
 )
 
 const (

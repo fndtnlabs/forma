@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 func benchmarkPaths(tb testing.TB) []string {

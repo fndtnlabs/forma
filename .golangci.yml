@@ -20,7 +20,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
-            - github.com/cstrlcs/forma
+            - github.com/fndtn-sh/forma
     embeddedstructfieldcheck:
       forbid-mutex: true
     errcheck:

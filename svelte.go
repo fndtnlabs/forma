@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/cstrlcs/forma/internal/jsscan"
+	"github.com/fndtn-sh/forma/internal/jsscan"
 )
 
 const (

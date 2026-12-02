@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cstrlcs/forma/internal/jsscan"
+	"github.com/fndtn-sh/forma/internal/jsscan"
 )
 
 type token struct {

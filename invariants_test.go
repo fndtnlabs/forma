@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 type checker struct {

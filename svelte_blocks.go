@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/cstrlcs/forma/internal/jsscan"
+	"github.com/fndtn-sh/forma/internal/jsscan"
 )
 
 type headerRule int

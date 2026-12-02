@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 const (

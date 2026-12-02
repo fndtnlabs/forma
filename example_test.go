@@ -3,7 +3,7 @@ package forma_test
 import (
 	"fmt"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 func Example() {

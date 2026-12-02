@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/cstrlcs/forma"
+	"github.com/fndtn-sh/forma"
 )
 
 func TestDialectFunctionsSeeEachTag(t *testing.T) {

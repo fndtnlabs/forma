@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/cstrlcs/forma/internal/jsscan"
+	"github.com/fndtn-sh/forma/internal/jsscan"
 )
 
 func (b *builder) trimmed(code Span, isSpace func(rune) bool) Span {
