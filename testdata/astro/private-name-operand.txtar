@@ -1,0 +1,8 @@
+A private name is an operand, as in #a in this, so the < after it compares and opens no markup; the } closes the expression.
+-- input --
+<p>{#A<0}</p>
+-- tree --
+<p> 0..13 open-end 3 end-tag 9..13
+  {} 3..9 code 4..8
+"\n" 13..14
+-- errors --

@@ -1,0 +1,24 @@
+foreignObject, desc and SVG title, MathML mi, mo, mn, ms and mtext, and annotation-xml with an HTML encoding hold HTML: a style is raw text and a div stays inside them.
+-- input --
+<svg><foreignObject><style>a<b</style><div>c</div></foreignObject><desc><p>d</p></desc></svg><math><mi><div>e</div><mglyph/></mi><annotation-xml encoding="text/html"><p>f</p></annotation-xml></math>
+-- tree --
+<svg> 0..93 open-end 5 end-tag 87..93
+  <foreignObject> 5..66 open-end 20 end-tag 50..66
+    <style> 20..38 open-end 27 end-tag 30..38 raw-text
+      "a<b" 27..30
+    <div> 38..50 open-end 43 end-tag 44..50
+      "c" 43..44
+  <desc> 66..87 open-end 72 end-tag 80..87
+    <p> 72..80 open-end 75 end-tag 76..80
+      "d" 75..76
+<math> 93..198 open-end 99 end-tag 191..198
+  <mi> 99..129 open-end 103 end-tag 124..129
+    <div> 103..115 open-end 108 end-tag 109..115
+      "e" 108..109
+    <mglyph> 115..124 open-end 124 self-closing
+  <annotation-xml> 129..191 open-end 166 end-tag 174..191
+    @encoding 145..165 value 155..164 "text/html"
+    <p> 166..174 open-end 169 end-tag 170..174
+      "f" 169..170
+"\n" 198..199
+-- errors --

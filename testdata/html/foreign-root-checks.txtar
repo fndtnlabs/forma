@@ -1,0 +1,16 @@
+An svg or math start tag gets the checks of an HTML start tag where it is written: in the head it closes the head, and in a table it is moved before the table.
+-- input --
+<!doctype html><html><head><math></math></head><body><table><svg></svg></table></body></html>
+-- tree --
+<!doctype> 0..15
+<html> 15..93 open-end 21 end-tag 86..93
+  <head> 21..47 open-end 27 end-tag 40..47
+    <math> 27..40 open-end 33 end-tag 33..40
+  <body> 47..86 open-end 53 end-tag 79..86
+    <table> 53..79 open-end 60 end-tag 71..79
+      <svg> 60..71 open-end 65 end-tag 65..71
+"\n" 93..94
+-- errors --
+27..33 implied-end "<math>"
+47..53 ignored-content "<body>"
+60..65 foster-parented-content "<svg>"

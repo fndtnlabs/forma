@@ -1,0 +1,16 @@
+Svelte ends a raw-text end tag's name at any JavaScript whitespace, so these end tags close their elements.
+-- input --
+<textarea>a</textarea>b
+<script>a</script >b
+<style>a{}</style >b
+-- tree --
+<textarea> 0..23 open-end 10 end-tag 11..23 escapable-raw-text
+  "a" 10..11
+"b\n" 23..25
+<script> 25..45 open-end 33 end-tag 34..45 raw-text
+  "a" 33..34
+"b\n" 45..47
+<style> 47..66 open-end 54 end-tag 57..66 raw-text
+  "a{}" 54..57
+"b\n" 66..68
+-- errors --

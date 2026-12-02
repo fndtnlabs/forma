@@ -1,0 +1,9 @@
+TypeScript's scanner and @astrojs/compiler-rs 0.5.3 skip U+0085 between tokens, so {} is an empty expression and a+b a sum.
+-- input --
+<p>{}{a+b}</p>
+-- tree --
+<p> 0..18 open-end 3 end-tag 14..18
+  {} 3..7 code 4..6 empty
+  {} 7..14 code 8..13
+"\n" 18..19
+-- errors --

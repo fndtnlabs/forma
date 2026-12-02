@@ -1,0 +1,21 @@
+Svelte reads a doctype as a tag with names only, so it takes no identifiers, quotes, = or /,
+and it reads no CDATA sections, also in SVG.
+-- input --
+<!doctype html>
+<!DOCTYPE html SYSTEM "about:legacy-compat">
+<!doctype html'>
+<svg><![CDATA[x]]></svg>
+-- tree --
+<!doctype> 0..15
+"\n" 15..16
+<!doctype> 16..60
+"\n" 60..61
+<!doctype> 61..77
+"\n" 77..78
+<svg> 78..102 open-end 83 end-tag 96..102
+  <!--> 83..96
+"\n" 102..103
+-- errors --
+31..31 invalid-character-sequence-after-doctype-name ""
+71..76 invalid-character-sequence-after-doctype-name "html'"
+83..92 cdata-in-html-content "<![CDATA["

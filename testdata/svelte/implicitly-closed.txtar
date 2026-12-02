@@ -1,0 +1,42 @@
+A start tag that closes its open parent, as Svelte's compiler does, reports implied-end; an end
+tag that closes open children reports misnested-end-tag. Neither applies through a block.
+-- input --
+<ul>
+	<li>a
+	<li>b
+</ul>
+<p>one<p>two</p>
+<p><div></div></p>
+<p>{#if x}<div></div>{/if}</p>
+<div><span></div>
+-- tree --
+<ul> 0..24 open-end 4 end-tag 19..24
+  "\n\t" 4..6
+  <li> 6..13 open-end 10
+    "a\n\t" 10..13
+  <li> 13..19 open-end 17
+    "b\n" 17..19
+"\n" 24..25
+<p> 25..31 open-end 28
+  "one" 28..31
+<p> 31..41 open-end 34 end-tag 37..41
+  "two" 34..37
+"\n" 41..42
+<p> 42..45 open-end 45
+<div> 45..56 open-end 50 end-tag 50..56
+"\n" 60..61
+<p> 61..91 open-end 64 end-tag 87..91
+  #if 64..87
+    :if 64..87 name 66..68 header 69..70 "x" open-end 71 end-tag 82..87
+      <div> 71..82 open-end 76 end-tag 76..82
+"\n" 91..92
+<div> 92..109 open-end 97 end-tag 103..109
+  <span> 97..103 open-end 103
+"\n" 109..110
+-- errors --
+13..17 implied-end "<li>"
+19..24 misnested-end-tag "</ul>"
+31..34 implied-paragraph-end "<p>"
+45..50 implied-paragraph-end "<div>"
+56..60 end-tag-without-open-element "</p>"
+103..109 misnested-end-tag "</div>"

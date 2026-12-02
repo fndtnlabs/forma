@@ -1,0 +1,33 @@
+The void block tags {@html}, {@const}, {@render} and {@debug}; {@const} belongs in a block.
+-- input --
+{@html marked(text)}
+{#if user}
+	{@const name = user.first + ' ' + user.last}
+	{name}
+{/if}
+{@render children?.()}
+{@debug a, b}
+{@debug}
+-- tree --
+#html 0..20 void
+  :html 0..20 name 2..6 header 7..19 "marked(text)" open-end 20
+"\n" 20..21
+#if 21..91
+  :if 21..91 name 23..25 header 26..30 "user" open-end 31 end-tag 86..91
+    "\n\t" 31..33
+    #const 33..77 void
+      :const 33..77 name 35..40 header 41..76 "name = user.first + ' ' + user.last" open-end 77
+    "\n\t" 77..79
+    {} 79..85 code 80..84
+    "\n" 85..86
+"\n" 91..92
+#render 92..114 void
+  :render 92..114 name 94..100 header 101..113 "children?.()" open-end 114
+"\n" 114..115
+#debug 115..128 void
+  :debug 115..128 name 117..122 header 123..127 "a, b" open-end 128
+"\n" 128..129
+#debug 129..137 void
+  :debug 129..137 name 131..136 header 136..136 "" open-end 137
+"\n" 137..138
+-- errors --

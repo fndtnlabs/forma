@@ -1,0 +1,9 @@
+A block element inside p reports implied-paragraph-end, and the tree keeps it inside p.
+-- input --
+<p><div></div></p>
+-- tree --
+<p> 0..18 open-end 3 end-tag 14..18
+  <div> 3..14 open-end 8 end-tag 8..14
+"\n" 18..19
+-- errors --
+3..8 implied-paragraph-end "<div>"

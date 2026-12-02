@@ -1,0 +1,21 @@
+Interpolations are Expression nodes, and the whitespace around them is kept as text.
+-- input --
+<template>
+  <p>{{ a }} <b>b</b>
+  <i v-pre>{{ c }}</i></p>
+</template>
+-- tree --
+<template> 0..71 open-end 10 end-tag 60..71
+  "\n  " 10..13
+  <p> 13..59 open-end 16 end-tag 55..59
+    {} 16..23 code 18..21
+    " " 23..24
+    <b> 24..32 open-end 27 end-tag 28..32
+      "b" 27..28
+    "\n  " 32..35
+    <i> 35..55 open-end 44 end-tag 51..55
+      @v-pre 38..43
+      "{{ c }}" 44..51
+  "\n" 59..60
+"\n" 71..72
+-- errors --

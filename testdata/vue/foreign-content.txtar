@@ -1,0 +1,17 @@
+As in Vue's compiler, style, title and textarea hold markup inside SVG, and input stays void.
+-- input --
+<template><svg><style><b>x</b></style><title><i>y</i></title><textarea>z</textarea><input></svg></template>
+-- tree --
+<template> 0..107 open-end 10 end-tag 96..107
+  <svg> 10..96 open-end 15 end-tag 90..96
+    <style> 15..38 open-end 22 end-tag 30..38
+      <b> 22..30 open-end 25 end-tag 26..30
+        "x" 25..26
+    <title> 38..61 open-end 45 end-tag 53..61
+      <i> 45..53 open-end 48 end-tag 49..53
+        "y" 48..49
+    <textarea> 61..83 open-end 71 end-tag 72..83
+      "z" 71..72
+    <input> 83..90 open-end 90 void
+"\n" 107..108
+-- errors --

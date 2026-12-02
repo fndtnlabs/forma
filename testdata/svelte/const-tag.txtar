@@ -1,0 +1,77 @@
+{@const} declares one pattern with = and a value: a name or a destructuring pattern, never a
+literal or a member expression.
+-- input --
+{#if x}{@const a}{/if}
+{#if x}{@const 1 = 2}{/if}
+{#if x}{@const a.b = 2}{/if}
+{#if x}{@const a == 2}{/if}
+{#if x}{@const a = }{/if}
+{#if x}{@const a /* c */ = 1}{/if}
+{#if x}{@const a=1}{/if}
+{#if x}{@const { a, b: [c] } = d}{/if}
+{#if x}{@const a: number = 1}{/if}
+{#if x}{@const a: Map<string, number> = m}{/if}
+{#if x}{@const f: (x: number) => void = m}{/if}
+-- tree --
+#if 0..22
+  :if 0..22 name 2..4 header 5..6 "x" open-end 7 end-tag 17..22
+    #const 7..17 void
+      :const 7..17 name 9..14 header 15..16 "a" open-end 17
+"\n" 22..23
+#if 23..49
+  :if 23..49 name 25..27 header 28..29 "x" open-end 30 end-tag 44..49
+    #const 30..44 void
+      :const 30..44 name 32..37 header 38..43 "1 = 2" open-end 44
+"\n" 49..50
+#if 50..78
+  :if 50..78 name 52..54 header 55..56 "x" open-end 57 end-tag 73..78
+    #const 57..73 void
+      :const 57..73 name 59..64 header 65..72 "a.b = 2" open-end 73
+"\n" 78..79
+#if 79..106
+  :if 79..106 name 81..83 header 84..85 "x" open-end 86 end-tag 101..106
+    #const 86..101 void
+      :const 86..101 name 88..93 header 94..100 "a == 2" open-end 101
+"\n" 106..107
+#if 107..132
+  :if 107..132 name 109..111 header 112..113 "x" open-end 114 end-tag 127..132
+    #const 114..127 void
+      :const 114..127 name 116..121 header 122..125 "a =" open-end 127
+"\n" 132..133
+#if 133..167
+  :if 133..167 name 135..137 header 138..139 "x" open-end 140 end-tag 162..167
+    #const 140..162 void
+      :const 140..162 name 142..147 header 148..161 "a /* c */ = 1" open-end 162
+"\n" 167..168
+#if 168..192
+  :if 168..192 name 170..172 header 173..174 "x" open-end 175 end-tag 187..192
+    #const 175..187 void
+      :const 175..187 name 177..182 header 183..186 "a=1" open-end 187
+"\n" 192..193
+#if 193..231
+  :if 193..231 name 195..197 header 198..199 "x" open-end 200 end-tag 226..231
+    #const 200..226 void
+      :const 200..226 name 202..207 header 208..225 "{ a, b: [c] } = d" open-end 226
+"\n" 231..232
+#if 232..266
+  :if 232..266 name 234..236 header 237..238 "x" open-end 239 end-tag 261..266
+    #const 239..261 void
+      :const 239..261 name 241..246 header 247..260 "a: number = 1" open-end 261
+"\n" 266..267
+#if 267..314
+  :if 267..314 name 269..271 header 272..273 "x" open-end 274 end-tag 309..314
+    #const 274..309 void
+      :const 274..309 name 276..281 header 282..308 "a: Map<string, number> = m" open-end 309
+"\n" 314..315
+#if 315..362
+  :if 315..362 name 317..319 header 320..321 "x" open-end 322 end-tag 357..362
+    #const 322..357 void
+      :const 322..357 name 324..329 header 330..356 "f: (x: number) => void = m" open-end 357
+"\n" 362..363
+-- errors --
+7..17 invalid-block-tag "{@const a}"
+30..44 invalid-block-tag "{@const 1 = 2}"
+57..73 invalid-block-tag "{@const a.b = 2}"
+86..101 invalid-block-tag "{@const a == 2}"
+114..127 invalid-block-tag "{@const a = }"
+140..162 invalid-block-tag "{@const a /* c */ = 1}"

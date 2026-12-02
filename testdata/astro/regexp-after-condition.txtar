@@ -1,0 +1,14 @@
+A / after the ) of an if, while, for or with condition starts a regular expression.
+-- input --
+---
+if (ok) /`/.test(s);
+while (a) /x/.test(b);
+---
+<p>{(a) / 2 / (b)}</p>
+-- tree --
+--- 0..51 code 3..48
+"\n" 51..52
+<p> 52..74 open-end 55 end-tag 70..74
+  {} 55..70 code 56..69
+"\n" 74..75
+-- errors --

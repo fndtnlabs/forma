@@ -1,0 +1,12 @@
+A head element after the head reports misplaced-head-element.
+-- input --
+<html><head></head><title>a</title><body></body></html>
+-- tree --
+<html> 0..55 open-end 6 end-tag 48..55
+  <head> 6..19 open-end 12 end-tag 12..19
+  <title> 19..35 open-end 26 end-tag 27..35 escapable-raw-text
+    "a" 26..27
+  <body> 35..48 open-end 41 end-tag 41..48
+"\n" 55..56
+-- errors --
+19..26 misplaced-head-element "<title>"

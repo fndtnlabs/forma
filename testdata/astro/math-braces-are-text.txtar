@@ -1,0 +1,19 @@
+@astrojs/compiler-rs 0.5.3 reads { and } inside <math> and every descendant as text, through components, svg and annotation-xml; attribute values stay expressions, and <svg> reads expressions as usual.
+-- input --
+<math>{</math><math><mi a={b}>{x}</mi><annotation-xml encoding="text/html"><div>{y}}</div></annotation-xml></math><svg>{z}</svg>
+-- tree --
+<math> 0..14 open-end 6 end-tag 7..14
+  "{" 6..7
+<math> 14..114 open-end 20 end-tag 107..114
+  <mi> 20..38 open-end 30 end-tag 33..38
+    @a 24..29
+      {} 26..29 code 27..28
+    "{x}" 30..33
+  <annotation-xml> 38..107 open-end 75 end-tag 90..107
+    @encoding 54..74 value 64..73 "text/html"
+    <div> 75..90 open-end 80 end-tag 84..90
+      "{y}}" 80..84
+<svg> 114..128 open-end 119 end-tag 122..128
+  {} 119..122 code 120..121
+"\n" 128..129
+-- errors --

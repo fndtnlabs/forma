@@ -1,0 +1,9 @@
+A // inside an attribute interpolation comments out the rest of the expression, quotes included, up to the closing braces.
+-- input --
+<p title="{{ a // it's }}"></p>
+-- tree --
+<p> 0..31 open-end 27 end-tag 27..31
+  @title 3..26 parts 10..25
+    {} 10..25 code 12..23
+"\n" 31..32
+-- errors --

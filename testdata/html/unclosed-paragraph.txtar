@@ -1,0 +1,10 @@
+A paragraph left open at the end of the source reports missing-end-tag.
+-- input --
+<p>a</p><p>
+-- tree --
+<p> 0..8 open-end 3 end-tag 4..8
+  "a" 3..4
+<p> 8..12 open-end 11
+  "\n" 11..12
+-- errors --
+8..11 missing-end-tag "<p>"

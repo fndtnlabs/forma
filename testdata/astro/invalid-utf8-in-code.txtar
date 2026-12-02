@@ -1,0 +1,18 @@
+A byte that is not UTF-8 in code reports invalid-utf8-in-code, and the code still closes.
+-- input --
+---
+const a = 1;ÿ
+---
+<p>{ÿ}{a Ã b}{"ÿ"}</p>
+-- tree --
+--- 0..21 code 3..18
+"\n" 21..22
+<p> 22..44 open-end 25 end-tag 40..44
+  {} 25..28 code 26..27
+  {} 28..35 code 29..34
+  {} 35..40 code 36..39
+"\n" 44..45
+-- errors --
+16..17 invalid-utf8-in-code "\xff"
+26..27 invalid-utf8-in-code "\xff"
+31..32 invalid-utf8-in-code "\xc3"

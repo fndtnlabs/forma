@@ -1,0 +1,7 @@
+A < at the end of the source is text with eof-before-tag-name.
+-- input without newline --
+a<
+-- tree --
+"a<" 0..2
+-- errors --
+1..2 eof-before-tag-name "<"

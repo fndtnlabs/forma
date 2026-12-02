@@ -1,0 +1,26 @@
+A } closes the innermost block, with its children closed first; a } with no open block is an
+error, so text holds no lone }.
+-- input --
+<p>a } b</p>
+@if (a) {<div>x}</div>
+<div>@if (b) {</div>}
+-- tree --
+<p> 0..12 open-end 3 end-tag 8..12
+  "a " 3..5
+  " b" 6..8
+"\n" 12..13
+#if 13..29
+  :if 13..29 name 14..16 header 18..19 "a" open-end 22 end-tag 28..29
+    <div> 22..28 open-end 27
+      "x" 27..28
+"\n" 35..36
+<div> 36..56 open-end 41 end-tag 50..56
+  #if 41..50
+    :if 41..50 name 42..44 header 46..47 "b" open-end 50
+"\n" 57..58
+-- errors --
+5..6 end-tag-without-open-block "}"
+28..29 misnested-end-tag "}"
+29..35 end-tag-without-open-element "</div>"
+50..56 misnested-end-tag "</div>"
+56..57 end-tag-without-open-block "}"

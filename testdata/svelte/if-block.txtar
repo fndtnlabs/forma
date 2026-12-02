@@ -1,0 +1,26 @@
+An {#if} block with {:else if} and {:else} branches; each branch holds its children and the
+last one ends at {/if}.
+-- input --
+{#if a > b}
+	<p>big</p>
+{:else if   c}
+	middle
+{:else}
+	<p>small</p>
+{/if}
+-- tree --
+#if 0..74
+  :if 0..24 name 2..4 header 5..10 "a > b" open-end 11
+    "\n\t" 11..13
+    <p> 13..23 open-end 16 end-tag 19..23
+      "big" 16..19
+    "\n" 23..24
+  :else if 24..47 name 26..33 header 36..37 "c" open-end 38
+    "\n\tmiddle\n" 38..47
+  :else 47..74 name 49..53 header 53..53 "" open-end 54 end-tag 69..74
+    "\n\t" 54..56
+    <p> 56..68 open-end 59 end-tag 64..68
+      "small" 59..64
+    "\n" 68..69
+"\n" 74..75
+-- errors --

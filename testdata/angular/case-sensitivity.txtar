@@ -1,0 +1,12 @@
+Names are case-sensitive: an end tag must match its start tag exactly.
+-- input --
+<Div></div>
+<my-Cmp></my-Cmp>
+-- tree --
+<Div> 0..30 open-end 5
+  "\n" 11..12
+  <my-Cmp> 12..29 open-end 20 end-tag 20..29
+  "\n" 29..30
+-- errors --
+0..5 missing-end-tag "<Div>"
+5..11 end-tag-without-open-element "</div>"

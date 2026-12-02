@@ -1,0 +1,16 @@
+@vue/compiler-dom 3.5.46 drops the line break after <pre> and <textarea> but keeps it after <listing>, which HTML also drops it after.
+-- input --
+<template><pre>
+a</pre><listing>
+b</listing><textarea>
+c</textarea></template>
+-- tree --
+<template> 0..78 open-end 10 end-tag 67..78
+  <pre> 10..23 open-end 15 end-tag 17..23
+    "a" 16..17
+  <listing> 23..44 open-end 32 end-tag 34..44
+    "\nb" 32..34
+  <textarea> 44..67 open-end 54 end-tag 56..67 escapable-raw-text
+    "c" 55..56
+"\n" 78..79
+-- errors --

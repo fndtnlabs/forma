@@ -1,0 +1,131 @@
+Svelte reads only whitespace between the parts of a block header that its own grammar reads, and
+between the { of an attribute and its spread or name; a comment there is an error. Comments
+inside the JavaScript of a header are left to a JavaScript parser.
+-- input --
+{#each xs as x /* c */}x{/each}
+{#each xs as x, /* c */ i}x{/each}
+{#each xs as x, i /* c */ (x)}x{/each}
+{#each xs as x (x) /* c */}x{/each}
+{#each xs as /* c */ x}x{/each}
+{#each xs /* c */, i}x{/each}
+{#await p then /* c */ v}x{/await}
+{#await p then /* c */}x{/await}
+{#await p}x{:then v /* c */}y{/await}
+{#await p}x{:catch /* c */ e}y{/await}
+{#key /* c */}x{/key}
+{@debug /* c */}
+<div {/* c */ ...a}></div>
+{#each xs /* as */ as x}x{/each}
+{#await p /* then */ then v}x{/await}
+{#each xs, i (i /* c */)}x{/each}
+{#if x}{@const a = /* c */ 1}{/if}
+{#if a}x{:else if /* c */ b}y{/if}
+<div {.../* c */ a}></div>
+{#snippet a<T /* > */>(x: T)}x{/snippet}
+{#snippet a<T /* c */>(x: T)}x{/snippet}
+-- tree --
+#each 0..31
+  :each 0..31 name 2..6 header 7..22 "xs as x /* c */" open-end 23 end-tag 24..31
+    "x" 23..24
+"\n" 31..32
+#each 32..66
+  :each 32..66 name 34..38 header 39..57 "xs as x, /* c */ i" open-end 58 end-tag 59..66
+    "x" 58..59
+"\n" 66..67
+#each 67..105
+  :each 67..105 name 69..73 header 74..96 "xs as x, i /* c */ (x)" open-end 97 end-tag 98..105
+    "x" 97..98
+"\n" 105..106
+#each 106..141
+  :each 106..141 name 108..112 header 113..132 "xs as x (x) /* c */" open-end 133 end-tag 134..141
+    "x" 133..134
+"\n" 141..142
+#each 142..173
+  :each 142..173 name 144..148 header 149..164 "xs as /* c */ x" open-end 165 end-tag 166..173
+    "x" 165..166
+"\n" 173..174
+#each 174..203
+  :each 174..203 name 176..180 header 181..194 "xs /* c */, i" open-end 195 end-tag 196..203
+    "x" 195..196
+"\n" 203..204
+#await 204..238
+  :await 204..238 name 206..211 header 212..228 "p then /* c */ v" open-end 229 end-tag 230..238
+    "x" 229..230
+"\n" 238..239
+#await 239..271
+  :await 239..271 name 241..246 header 247..261 "p then /* c */" open-end 262 end-tag 263..271
+    "x" 262..263
+"\n" 271..272
+#await 272..309
+  :await 272..283 name 274..279 header 280..281 "p" open-end 282
+    "x" 282..283
+  :then 283..309 name 285..289 header 290..299 "v /* c */" open-end 300 end-tag 301..309
+    "y" 300..301
+"\n" 309..310
+#await 310..348
+  :await 310..321 name 312..317 header 318..319 "p" open-end 320
+    "x" 320..321
+  :catch 321..348 name 323..328 header 329..338 "/* c */ e" open-end 339 end-tag 340..348
+    "y" 339..340
+"\n" 348..349
+#key 349..370
+  :key 349..370 name 351..354 header 355..362 "/* c */" open-end 363 end-tag 364..370
+    "x" 363..364
+"\n" 370..371
+#debug 371..387 void
+  :debug 371..387 name 373..378 header 379..386 "/* c */" open-end 387
+"\n" 387..388
+<div> 388..414 open-end 408 end-tag 408..414
+  @ 393..407
+    {} 393..407 code 394..406 spread
+"\n" 414..415
+#each 415..447
+  :each 415..447 name 417..421 header 422..438 "xs /* as */ as x" open-end 439 end-tag 440..447
+    "x" 439..440
+"\n" 447..448
+#await 448..485
+  :await 448..485 name 450..455 header 456..475 "p /* then */ then v" open-end 476 end-tag 477..485
+    "x" 476..477
+"\n" 485..486
+#each 486..519
+  :each 486..519 name 488..492 header 493..510 "xs, i (i /* c */)" open-end 511 end-tag 512..519
+    "x" 511..512
+"\n" 519..520
+#if 520..554
+  :if 520..554 name 522..524 header 525..526 "x" open-end 527 end-tag 549..554
+    #const 527..549 void
+      :const 527..549 name 529..534 header 535..548 "a = /* c */ 1" open-end 549
+"\n" 554..555
+#if 555..589
+  :if 555..563 name 557..559 header 560..561 "a" open-end 562
+    "x" 562..563
+  :else if 563..589 name 565..572 header 573..582 "/* c */ b" open-end 583 end-tag 584..589
+    "y" 583..584
+"\n" 589..590
+<div> 590..616 open-end 610 end-tag 610..616
+  @ 595..609
+    {} 595..609 code 596..608 spread
+"\n" 616..617
+#snippet 617..657
+  :snippet 617..657 name 619..626 header 627..645 "a<T /* > */>(x: T)" open-end 646 end-tag 647..657
+    "x" 646..647
+"\n" 657..658
+#snippet 658..698
+  :snippet 658..698 name 660..667 header 668..686 "a<T /* c */>(x: T)" open-end 687 end-tag 688..698
+    "x" 687..688
+"\n" 698..699
+-- errors --
+0..23 invalid-block-tag "{#each xs as x /* c */}"
+32..58 invalid-block-tag "{#each xs as x, /* c */ i}"
+67..97 invalid-block-tag "{#each xs as x, i /* c */ (x)}"
+106..133 invalid-block-tag "{#each xs as x (x) /* c */}"
+142..165 invalid-block-tag "{#each xs as /* c */ x}"
+174..195 invalid-block-tag "{#each xs /* c */, i}"
+204..229 invalid-block-tag "{#await p then /* c */ v}"
+239..262 invalid-block-tag "{#await p then /* c */}"
+283..300 invalid-block-tag "{:then v /* c */}"
+321..339 invalid-block-tag "{:catch /* c */ e}"
+349..363 invalid-block-tag "{#key /* c */}"
+371..387 invalid-block-tag "{@debug /* c */}"
+393..407 invalid-attribute-shorthand "{/* c */ ...a}"
+617..646 invalid-block-tag "{#snippet a<T /* > */>(x: T)}"

@@ -1,0 +1,21 @@
+A } outside every expression is text, the code of an expression holds no markup, and Svelte 5
+declaration tags are expressions.
+-- input --
+<p>a } b {c} d {x < y ? '<b>' : ''}</p>
+{let total = a + b}
+{const doubled = total * 2}
+{}
+-- tree --
+<p> 0..39 open-end 3 end-tag 35..39
+  "a } b " 3..9
+  {} 9..12 code 10..11
+  " d " 12..15
+  {} 15..35 code 16..34
+"\n" 39..40
+{} 40..59 code 41..58
+"\n" 59..60
+{} 60..87 code 61..86
+"\n" 87..88
+{} 88..90 code 89..89 empty
+"\n" 90..91
+-- errors --

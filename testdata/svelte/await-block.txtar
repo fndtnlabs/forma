@@ -1,0 +1,41 @@
+{#await} with {:then} and {:catch}, and opening tags that already hold the then or catch
+branch.
+-- input --
+{#await promise}
+	waiting
+{:then value}
+	{value}
+{:catch error}
+	{error.message}
+{/await}
+{#await promise then value}{value}{/await}
+{#await promise catch}failed{/await}
+{#await load(p.then)}x{:then}y{/await}
+-- tree --
+#await 0..89
+  :await 0..26 name 2..7 header 8..15 "promise" open-end 16
+    "\n\twaiting\n" 16..26
+  :then 26..49 name 28..32 header 33..38 "value" open-end 39
+    "\n\t" 39..41
+    {} 41..48 code 42..47
+    "\n" 48..49
+  :catch 49..89 name 51..56 header 57..62 "error" open-end 63 end-tag 81..89
+    "\n\t" 63..65
+    {} 65..80 code 66..79
+    "\n" 80..81
+"\n" 89..90
+#await 90..132
+  :await 90..132 name 92..97 header 98..116 "promise then value" open-end 117 end-tag 124..132
+    {} 117..124 code 118..123
+"\n" 132..133
+#await 133..169
+  :await 133..169 name 135..140 header 141..154 "promise catch" open-end 155 end-tag 161..169
+    "failed" 155..161
+"\n" 169..170
+#await 170..208
+  :await 170..192 name 172..177 header 178..190 "load(p.then)" open-end 191
+    "x" 191..192
+  :then 192..208 name 194..198 header 198..198 "" open-end 199 end-tag 200..208
+    "y" 199..200
+"\n" 208..209
+-- errors --

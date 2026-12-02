@@ -1,0 +1,20 @@
+@astrojs/compiler-rs 0.5.3 has a tokenizer bug: after </math> it reads the source up to the next tag as text. forma mirrors the errors this gives, not the tree. In a content expression whose code starts with markup, a } after a </math> with no tag between them is text to compiler-rs, so the expression runs to the end of the source: {<math>a</math>} and {<math></math>} report eof-in-expression, while {a && <math></math>} and {<math></math><b/>} close as usual. Recorded tree difference: outside an expression, compiler-rs reads <math></math>{x} as the text {x}; forma reads an expression there, and reports unexpected-close-brace for <math></math>}, which compiler-rs takes as text.
+-- input --
+<math></math>{x}{a && <math></math>}{<math></math><b/>}{<math>a</math>}{<math></math>}
+-- tree --
+<math> 0..13 open-end 6 end-tag 6..13
+{} 13..16 code 14..15
+{} 16..36 code 17..35 markup 22..35
+  <math> 22..35 open-end 28 end-tag 28..35
+{} 36..55 code 37..54 markup 37..50 markup 50..54
+  <math> 37..50 open-end 43 end-tag 43..50
+  <b> 50..54 open-end 54 self-closing
+{} 55..71 code 56..70 sole markup 56..70
+  <math> 56..70 open-end 62 end-tag 63..70
+    "a" 62..63
+{} 71..86 code 72..85 sole markup 72..85
+  <math> 72..85 open-end 78 end-tag 78..85
+"\n" 86..87
+-- errors --
+55..87 eof-in-expression "{<math>a</math>}{<math></math>}\n"
+71..87 eof-in-expression "{<math></math>}\n"

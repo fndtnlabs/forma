@@ -1,0 +1,71 @@
+A real component template: control flow, bindings and an ICU message.
+-- input --
+<header class="toolbar">
+  <h1>{{ title() }}</h1>
+  @if (user(); as u) {
+    <img class="avatar" [src]="u.photoUrl" [alt]="u.name + ' avatar'">
+  }
+</header>
+<mat-list>
+  @for (todo of todos(); track todo.id; let last = $last) {
+    <mat-list-item (click)="toggle(todo)" [class.done]="todo.done">
+      {{ todo.text }}
+      @if (!last) { <mat-divider/> }
+    </mat-list-item>
+  } @empty {
+    <p i18n>{count, plural, =0 {Nothing to do} other {{{count}} hidden}}</p>
+  }
+</mat-list>
+-- tree --
+<header> 0..157 open-end 24 end-tag 148..157
+  @class 8..23 value 15..22 "toolbar"
+  "\n  " 24..27
+  <h1> 27..49 open-end 31 end-tag 44..49
+    {} 31..44 code 33..42
+  "\n  " 49..52
+  #if 52..147
+    :if 52..147 name 53..55 header 57..69 "user(); as u" open-end 72 end-tag 146..147
+      "\n    " 72..77
+      <img> 77..143 open-end 143 void
+        @class 82..96 value 89..95 "avatar"
+        @[src] 97..115 value 104..114 "u.photoUrl"
+        @[alt] 116..142 value 123..141 "u.name + ' avatar'"
+      "\n  " 143..146
+  "\n" 147..148
+"\n" 157..158
+<mat-list> 158..482 open-end 168 end-tag 471..482
+  "\n  " 168..171
+  #for 171..470
+    :for 171..380 name 172..175 header 177..225 "todo of todos(); track todo.id; let last = $last" open-end 228 end-tag 379..380
+      "\n    " 228..233
+      <mat-list-item> 233..376 open-end 296 end-tag 360..376
+        @(click) 248..270 value 257..269 "toggle(todo)"
+        @[class.done] 271..295 value 285..294 "todo.done"
+        "\n      " 296..303
+        {} 303..318 code 305..316
+        "\n      " 318..325
+        #if 325..355
+          :if 325..355 name 326..328 header 330..335 "!last" open-end 338 end-tag 354..355
+            " " 338..339
+            <mat-divider> 339..353 open-end 353 self-closing
+            " " 353..354
+        "\n    " 355..360
+      "\n  " 376..379
+    " " 380..381
+    :empty 381..470 name 382..387 header 387..387 "" open-end 389 end-tag 469..470
+      "\n    " 389..394
+      <p> 394..466 open-end 402 end-tag 462..466
+        @i18n 397..401
+        #plural 402..462
+          :plural 402..462 name 410..416 header 403..408 "count" open-end 417 end-tag 461..462
+            #=0 418..436
+              :=0 418..436 name 418..420 header 420..420 "" open-end 422 end-tag 435..436
+                "Nothing to do" 422..435
+            #other 437..461
+              :other 437..461 name 437..442 header 442..442 "" open-end 444 end-tag 460..461
+                {} 444..453 code 446..451
+                " hidden" 453..460
+      "\n  " 466..469
+  "\n" 470..471
+"\n" 482..483
+-- errors --

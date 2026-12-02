@@ -1,0 +1,22 @@
+Elements passed to a component or a slot are not checked against the elements around it, whose rendered output is unknown.
+-- input --
+<ul><li><Menu><li>x</li></Menu></li></ul><table><tr><td><Grid><td>y</td></Grid></td></tr></table><ul><li><slot><li>z</li></slot></li></ul>
+-- tree --
+<ul> 0..41 open-end 4 end-tag 36..41
+  <li> 4..36 open-end 8 end-tag 31..36
+    <Menu> 8..31 open-end 14 end-tag 24..31
+      <li> 14..24 open-end 18 end-tag 19..24
+        "x" 18..19
+<table> 41..97 open-end 48 end-tag 89..97
+  <tr> 48..89 open-end 52 end-tag 84..89
+    <td> 52..84 open-end 56 end-tag 79..84
+      <Grid> 56..79 open-end 62 end-tag 72..79
+        <td> 62..72 open-end 66 end-tag 67..72
+          "y" 66..67
+<ul> 97..138 open-end 101 end-tag 133..138
+  <li> 101..133 open-end 105 end-tag 128..133
+    <slot> 105..128 open-end 111 end-tag 121..128
+      <li> 111..121 open-end 115 end-tag 116..121
+        "z" 115..116
+"\n" 138..139
+-- errors --

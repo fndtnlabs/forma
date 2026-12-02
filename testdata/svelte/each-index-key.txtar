@@ -1,0 +1,37 @@
+An {#each} without as may have a key only when the key is its index, parenthesized or not.
+-- input --
+{#each xs, i (i)}x{/each}
+{#each xs, i ((i))}x{/each}
+{#each xs, i (i /* c */)}x{/each}
+{#each xs, i (j)}x{/each}
+{#each xs, i (i + 1)}x{/each}
+{#each xs, i (i) (i)}x{/each}
+-- tree --
+#each 0..25
+  :each 0..25 name 2..6 header 7..16 "xs, i (i)" open-end 17 end-tag 18..25
+    "x" 17..18
+"\n" 25..26
+#each 26..53
+  :each 26..53 name 28..32 header 33..44 "xs, i ((i))" open-end 45 end-tag 46..53
+    "x" 45..46
+"\n" 53..54
+#each 54..87
+  :each 54..87 name 56..60 header 61..78 "xs, i (i /* c */)" open-end 79 end-tag 80..87
+    "x" 79..80
+"\n" 87..88
+#each 88..113
+  :each 88..113 name 90..94 header 95..104 "xs, i (j)" open-end 105 end-tag 106..113
+    "x" 105..106
+"\n" 113..114
+#each 114..143
+  :each 114..143 name 116..120 header 121..134 "xs, i (i + 1)" open-end 135 end-tag 136..143
+    "x" 135..136
+"\n" 143..144
+#each 144..173
+  :each 144..173 name 146..150 header 151..164 "xs, i (i) (i)" open-end 165 end-tag 166..173
+    "x" 165..166
+"\n" 173..174
+-- errors --
+88..105 invalid-block-tag "{#each xs, i (j)}"
+114..135 invalid-block-tag "{#each xs, i (i + 1)}"
+144..165 invalid-block-tag "{#each xs, i (i) (i)}"

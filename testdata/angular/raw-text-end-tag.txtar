@@ -1,0 +1,10 @@
+Raw text ends at an end tag with spaces after </ and before >, and not at one with attributes.
+-- input --
+<script>a</ script ><style>b</style c>d</style>
+-- tree --
+<script> 0..20 open-end 8 end-tag 9..20 raw-text
+  "a" 8..9
+<style> 20..47 open-end 27 end-tag 39..47 raw-text
+  "b</style c>d" 27..39
+"\n" 47..48
+-- errors --

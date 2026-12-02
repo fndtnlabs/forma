@@ -1,0 +1,23 @@
+@let declares a name with a value up to its semicolon, skipping quoted strings; the value is
+the void block's Header after the name.
+-- input --
+@let total = price * quantity;
+@let greeting = 'Hello; world';
+@let user = user$ | async;
+<p>{{ total }} {{ greeting }}</p>
+-- tree --
+#let 0..30 void
+  :let 0..30 name 1..4 header 5..29 "total = price * quantity" open-end 30
+"\n" 30..31
+#let 31..62 void
+  :let 31..62 name 32..35 header 36..61 "greeting = 'Hello; world'" open-end 62
+"\n" 62..63
+#let 63..89 void
+  :let 63..89 name 64..67 header 68..88 "user = user$ | async" open-end 89
+"\n" 89..90
+<p> 90..123 open-end 93 end-tag 119..123
+  {} 93..104 code 95..102
+  " " 104..105
+  {} 105..119 code 107..117
+"\n" 123..124
+-- errors --

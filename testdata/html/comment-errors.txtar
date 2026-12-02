@@ -1,0 +1,15 @@
+A markup declaration that is no comment opens a bogus comment; --!> closes a comment with an
+error, and <!-- inside a comment is nested-comment unless > follows it, as in <!--!>.
+-- input --
+<!a><!-- a --!><!--a<!--!><!--b<!-->
+-- tree --
+<!--> 0..4
+<!--> 4..15
+<!--> 15..26
+<!--> 26..36
+"\n" 36..37
+-- errors --
+0..2 incorrectly-opened-comment "<!"
+11..15 incorrectly-closed-comment "--!>"
+20..24 nested-comment "<!--"
+22..26 incorrectly-closed-comment "--!>"

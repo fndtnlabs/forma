@@ -1,0 +1,50 @@
+@switch holds @case and @default blocks; a @case without a body shares the body of the next
+case, and @default never ends a switch.
+-- input --
+@switch (mode) {
+  @case ("a")
+  @case ("b") {
+    <span>A or B</span>
+  }
+  @default {
+    <span>Other</span>
+  }
+}
+@switch (kind) {
+  @case (1) {one}
+  @default never;
+}
+-- tree --
+#switch 0..116
+  :switch 0..116 name 1..7 header 9..13 "mode" open-end 16 end-tag 115..116
+    "\n  " 16..19
+    #case 19..30 void
+      :case 19..30 name 20..24 header 26..29 "\"a\"" open-end 30
+    "\n  " 30..33
+    #case 33..74
+      :case 33..74 name 34..38 header 40..43 "\"b\"" open-end 46 end-tag 73..74
+        "\n    " 46..51
+        <span> 51..70 open-end 57 end-tag 63..70
+          "A or B" 57..63
+        "\n  " 70..73
+    "\n  " 74..77
+    #default 77..114
+      :default 77..114 name 78..85 header 85..85 "" open-end 87 end-tag 113..114
+        "\n    " 87..92
+        <span> 92..110 open-end 98 end-tag 103..110
+          "Other" 98..103
+        "\n  " 110..113
+    "\n" 114..115
+"\n" 116..117
+#switch 117..171
+  :switch 117..171 name 118..124 header 126..130 "kind" open-end 133 end-tag 170..171
+    "\n  " 133..136
+    #case 136..151
+      :case 136..151 name 137..141 header 143..144 "1" open-end 147 end-tag 150..151
+        "one" 147..150
+    "\n  " 151..154
+    #default never 154..169 void
+      :default never 154..169 name 155..168 header 168..168 "" open-end 169
+    "\n" 169..170
+"\n" 171..172
+-- errors --

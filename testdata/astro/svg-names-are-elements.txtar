@@ -1,0 +1,12 @@
+SVG names such as foreignObject start with a lower case letter, so they are elements, not
+components, and a form inside one is nested in the form around the svg.
+-- input --
+<form><svg><foreignObject><form></form></foreignObject></svg></form>
+-- tree --
+<form> 0..68 open-end 6 end-tag 61..68
+  <svg> 6..61 open-end 11 end-tag 55..61
+    <foreignObject> 11..55 open-end 26 end-tag 39..55
+      <form> 26..39 open-end 32 end-tag 32..39
+"\n" 68..69
+-- errors --
+26..32 nested-element "<form>"

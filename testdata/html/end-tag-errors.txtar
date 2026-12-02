@@ -1,0 +1,12 @@
+An end tag written as </p/> reports end-tag-with-trailing-solidus, and </> missing-end-tag-name.
+-- input --
+<p>a</p/>b</>c
+-- tree --
+<p> 0..9 open-end 3 end-tag 4..9
+  "a" 3..4
+"b" 9..10
+<!--> 10..13
+"c\n" 13..15
+-- errors --
+4..9 end-tag-with-trailing-solidus "</p/>"
+10..13 missing-end-tag-name "</>"

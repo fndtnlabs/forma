@@ -1,0 +1,8 @@
+A comment that the source ends inside reports eof-in-comment; a <!-- just before the end is not
+nested-comment.
+-- input without newline --
+<!-- a <!--
+-- tree --
+<!--> 0..11
+-- errors --
+0..11 eof-in-comment "<!-- a <!--"

@@ -1,0 +1,8 @@
+Every element closes with its end tag, even where HTML allows leaving it out.
+-- input --
+<p>Text
+-- tree --
+<p> 0..8 open-end 3
+  "Text\n" 3..8
+-- errors --
+0..3 missing-end-tag "<p>"

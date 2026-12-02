@@ -1,0 +1,15 @@
+Alpine attributes stay as written; their bindings are left to tools.
+-- input --
+<div :class="a" x-bind:id="b" @click.window="c" @input.debounce="d" x-bind="e" x-text="f" hidden>x</div>
+-- tree --
+<div> 0..104 open-end 97 end-tag 98..104
+  @:class 5..15 value 13..14 "a"
+  @x-bind:id 16..29 value 27..28 "b"
+  @@click.window 30..47 value 45..46 "c"
+  @@input.debounce 48..67 value 65..66 "d"
+  @x-bind 68..78 value 76..77 "e"
+  @x-text 79..89 value 87..88 "f"
+  @hidden 90..96
+  "x" 97..98
+"\n" 104..105
+-- errors --

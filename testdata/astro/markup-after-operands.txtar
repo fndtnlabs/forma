@@ -1,0 +1,29 @@
+A < after an operand is a comparison; after an operator it starts nested markup.
+-- input --
+---
+const { number } = Astro.props;
+---
+<p>{item.type < 3 ? 'x' : 'y'}</p>
+<p>{post.data.number < 10 ? 1 : 2}{x.get < 3 ? 1 : 2}{x! < 3 ? 1 : 2}</p>
+<p>{number < 10 ? 1 : 2}{c && !<b>x</b>}{await <b>y</b>}</p>
+-- tree --
+--- 0..39 code 3..36
+"\n" 39..40
+<p> 40..74 open-end 43 end-tag 70..74
+  {} 43..70 code 44..69
+"\n" 74..75
+<p> 75..148 open-end 78 end-tag 144..148
+  {} 78..109 code 79..108
+  {} 109..128 code 110..127
+  {} 128..144 code 129..143
+"\n" 148..149
+<p> 149..209 open-end 152 end-tag 205..209
+  {} 152..173 code 153..172
+  {} 173..189 code 174..188 markup 180..188
+    <b> 180..188 open-end 183 end-tag 184..188
+      "x" 183..184
+  {} 189..205 code 190..204 markup 196..204
+    <b> 196..204 open-end 199 end-tag 200..204
+      "y" 199..200
+"\n" 209..210
+-- errors --

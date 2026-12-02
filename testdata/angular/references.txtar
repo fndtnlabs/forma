@@ -1,0 +1,21 @@
+Character references decode as in HTML, with &ngsp; for Angular's marked space; a
+reference ending in ; must name a known character, also in attributes and as &;.
+-- input --
+<p>&amp; &ngsp; &copy; &#64; &#x7D;</p>
+<p>&; &foo; &amp</p>
+<a title="&ampx; &ngsp;"></a>
+-- tree --
+<p> 0..39 open-end 3 end-tag 35..39
+  "& \ue500 © @ }" 3..35
+"\n" 39..40
+<p> 40..60 open-end 43 end-tag 56..60
+  "&; &foo; &" 43..56
+"\n" 60..61
+<a> 61..90 open-end 86 end-tag 86..90
+  @title 64..85 value 71..84 "&ampx; \ue500"
+"\n" 90..91
+-- errors --
+43..45 unknown-named-character-reference "&;"
+46..51 unknown-named-character-reference "&foo;"
+52..56 missing-semicolon-after-character-reference "&amp"
+71..77 unknown-named-character-reference "&ampx;"

@@ -1,0 +1,15 @@
+Astro does not treat keygen, basefont and bgsound as void.
+-- input --
+<div><keygen></keygen><basefont></basefont><bgsound></bgsound><param></div>
+<keygen>
+-- tree --
+<div> 0..75 open-end 5 end-tag 69..75
+  <keygen> 5..22 open-end 13 end-tag 13..22
+  <basefont> 22..43 open-end 32 end-tag 32..43
+  <bgsound> 43..62 open-end 52 end-tag 52..62
+  <param> 62..69 open-end 69 void
+"\n" 75..76
+<keygen> 76..85 open-end 84
+  "\n" 84..85
+-- errors --
+76..84 missing-end-tag "<keygen>"

@@ -1,0 +1,15 @@
+A <title> in <svelte:head>, with no regular element or component between them, is Svelte's
+title element, which may close itself; any other <title> is a regular element.
+-- input --
+<svelte:head><title />{#if a}<title/>{/if}<div><title/></div></svelte:head>
+-- tree --
+<svelte:head> 0..75 open-end 13 end-tag 61..75
+  <title> 13..22 open-end 22 self-closing
+  #if 22..42
+    :if 22..42 name 24..26 header 27..28 "a" open-end 29 end-tag 37..42
+      <title> 29..37 open-end 37 self-closing
+  <div> 42..61 open-end 47 end-tag 55..61
+    <title> 47..55 open-end 55 self-closing
+"\n" 75..76
+-- errors --
+47..55 non-void-html-element-start-tag-with-trailing-solidus "<title/>"

@@ -1,0 +1,37 @@
+{name} shorthands, {...spread} and {@attach …} attributes, and the shorthands that hold no
+single identifier.
+-- input --
+<div {id} { hidden } {...rest} {@attach tooltip(content)}></div>
+<div {} {a.b} {class} {/* c */ d} {@attach} {@html x}></div>
+-- tree --
+<div> 0..64 open-end 58 end-tag 58..64
+  @ 5..9
+    {} 5..9 code 6..8
+  @ 10..20
+    {} 10..20 code 11..19
+  @ 21..30
+    {} 21..30 code 22..29 spread
+  @@attach 31..57
+    {} 31..57 code 39..56
+"\n" 64..65
+<div> 65..125 open-end 119 end-tag 119..125
+  @ 70..72
+    {} 70..72 code 71..71 empty
+  @ 73..78
+    {} 73..78 code 74..77
+  @ 79..86
+    {} 79..86 code 80..85
+  @ 87..98
+    {} 87..98 code 88..97
+  @@attach 99..108
+    {} 99..108 code 107..107 empty
+  @ 109..118
+    {} 109..118 code 110..117
+"\n" 125..126
+-- errors --
+70..72 invalid-attribute-shorthand "{}"
+73..78 invalid-attribute-shorthand "{a.b}"
+79..86 invalid-attribute-shorthand "{class}"
+87..98 invalid-attribute-shorthand "{/* c */ d}"
+99..108 invalid-block-tag "{@attach}"
+109..118 invalid-attribute-shorthand "{@html x}"

@@ -1,0 +1,9 @@
+satisfies takes a type operand as TypeScript's parser reads it, so a / after it starts a regular
+expression and its < is not markup.
+-- input --
+<p>{a satisfies /</g}</p>
+-- tree --
+<p> 0..25 open-end 3 end-tag 21..25
+  {} 3..21 code 4..20
+"\n" 25..26
+-- errors --

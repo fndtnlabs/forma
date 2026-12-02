@@ -1,0 +1,36 @@
+TypeScript's parser (parseTypeArgumentsInExpression) reads <…> after an operand as type arguments only when it parses as types: a ? and : need a conditional type's extends, a member, a parameter or a tuple element, so a < b ? c : d > /}/ compares and its / starts a regular expression holding the }. Generic signatures, nested type arguments, member and tuple types, at any depth, parse as types, and the ( after them makes them type arguments. TypeScript 5.9.3 gives each expression the same extent with no parse errors.
+-- input --
+<p>{a < b ? c : d > /}/.source.length}</p>
+<p>{f<(<T>(x: T) => T)>(g)}</p>
+<p>{f<{ g: <T>(x: T) => T }>(g)}</p>
+<p>{f<T extends U ? X : Y>(g)}</p>
+<p>{f<Array<Map<K, V>>>(g)}</p>
+<p>{f<{ a?: T; b(): U }>(g)}</p>
+<p>{f<[a?: T, ...U[]]>(g)}</p>
+<p>{f<A<A<A<A<A<A<A<A<A<T>>>>>>>>>>(g)}</p>
+-- tree --
+<p> 0..42 open-end 3 end-tag 38..42
+  {} 3..38 code 4..37
+"\n" 42..43
+<p> 43..74 open-end 46 end-tag 70..74
+  {} 46..70 code 47..69
+"\n" 74..75
+<p> 75..111 open-end 78 end-tag 107..111
+  {} 78..107 code 79..106
+"\n" 111..112
+<p> 112..146 open-end 115 end-tag 142..146
+  {} 115..142 code 116..141
+"\n" 146..147
+<p> 147..178 open-end 150 end-tag 174..178
+  {} 150..174 code 151..173
+"\n" 178..179
+<p> 179..211 open-end 182 end-tag 207..211
+  {} 182..207 code 183..206
+"\n" 211..212
+<p> 212..242 open-end 215 end-tag 238..242
+  {} 215..238 code 216..237
+"\n" 242..243
+<p> 243..286 open-end 246 end-tag 282..286
+  {} 246..282 code 247..281
+"\n" 286..287
+-- errors --

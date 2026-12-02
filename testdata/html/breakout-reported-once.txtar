@@ -1,0 +1,12 @@
+A start tag that both leaves SVG and closes an li is reported once.
+-- input --
+<ul><li><svg><li>x</li></svg></li></ul>
+-- tree --
+<ul> 0..39 open-end 4 end-tag 34..39
+  <li> 4..34 open-end 8 end-tag 29..34
+    <svg> 8..29 open-end 13 end-tag 23..29
+      <li> 13..23 open-end 17 end-tag 18..23
+        "x" 17..18
+"\n" 39..40
+-- errors --
+13..17 implied-end "<li>"

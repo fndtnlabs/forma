@@ -1,0 +1,19 @@
+A script is checked like any element, where Astro renders it.
+-- input --
+<html><head></head><script>a</script><style>p {}</style><body></body></html>
+<script>b</script>
+-- tree --
+<html> 0..76 open-end 6 end-tag 69..76
+  <head> 6..19 open-end 12 end-tag 12..19
+  <script> 19..37 open-end 27 end-tag 28..37 raw-text
+    "a" 27..28
+  <style> 37..56 open-end 44 end-tag 48..56 raw-text
+    "p {}" 44..48
+  <body> 56..69 open-end 62 end-tag 62..69
+"\n" 76..77
+<script> 77..95 open-end 85 end-tag 86..95 raw-text
+  "b" 85..86
+"\n" 95..96
+-- errors --
+19..27 misplaced-head-element "<script>"
+77..85 text-after-document "<script>"

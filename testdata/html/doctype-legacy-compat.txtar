@@ -1,0 +1,7 @@
+The doctype legacy string is accepted, with either quote and any ASCII case outside the identifier.
+-- input --
+<!doctype HTML system  'about:legacy-compat' >
+-- tree --
+<!doctype> 0..46
+"\n" 46..47
+-- errors --

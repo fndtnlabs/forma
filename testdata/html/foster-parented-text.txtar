@@ -1,0 +1,12 @@
+Text a browser moves out of a table reports foster-parented-content.
+-- input --
+<table><tr><td>a</td></tr>b</table>
+-- tree --
+<table> 0..35 open-end 7 end-tag 27..35
+  <tr> 7..26 open-end 11 end-tag 21..26
+    <td> 11..21 open-end 15 end-tag 16..21
+      "a" 15..16
+  "b" 26..27
+"\n" 35..36
+-- errors --
+26..27 foster-parented-content "b"

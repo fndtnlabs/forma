@@ -1,0 +1,28 @@
+Elements inside SVG and MathML get no checks of HTML elements: a, button, form, section, tr, input
+and html there are foreign.
+-- input --
+<a href=x><svg><a href=y></a></svg></a><button><math><button></button></math></button><form><svg><form></form></svg></form><p><math><section>x</section></math></p><math><tr><mo/></tr></math><select><svg><input></input></svg></select>
+-- tree --
+<a> 0..39 open-end 10 end-tag 35..39
+  @href 3..9 value 8..9 "x"
+  <svg> 10..35 open-end 15 end-tag 29..35
+    <a> 15..29 open-end 25 end-tag 25..29
+      @href 18..24 value 23..24 "y"
+<button> 39..86 open-end 47 end-tag 77..86
+  <math> 47..77 open-end 53 end-tag 70..77
+    <button> 53..70 open-end 61 end-tag 61..70
+<form> 86..123 open-end 92 end-tag 116..123
+  <svg> 92..116 open-end 97 end-tag 110..116
+    <form> 97..110 open-end 103 end-tag 103..110
+<p> 123..163 open-end 126 end-tag 159..163
+  <math> 126..159 open-end 132 end-tag 152..159
+    <section> 132..152 open-end 141 end-tag 142..152
+      "x" 141..142
+<math> 163..190 open-end 169 end-tag 183..190
+  <tr> 169..183 open-end 173 end-tag 178..183
+    <mo> 173..178 open-end 178 self-closing
+<select> 190..233 open-end 198 end-tag 224..233
+  <svg> 198..224 open-end 203 end-tag 218..224
+    <input> 203..218 open-end 210 end-tag 210..218
+"\n" 233..234
+-- errors --

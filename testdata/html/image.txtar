@@ -1,0 +1,9 @@
+A browser reads <image> as <img>; the tree keeps the image element as written.
+-- input --
+<image src=a></image>
+-- tree --
+<image> 0..21 open-end 13 end-tag 13..21
+  @src 7..12 value 11..12 "a"
+"\n" 21..22
+-- errors --
+0..13 renamed-element "<image src=a>"

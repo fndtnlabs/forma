@@ -1,0 +1,9 @@
+Astro matches end tags with exact case.
+-- input --
+<Foo></foo>
+-- tree --
+<Foo> 0..12 open-end 5
+  "\n" 11..12
+-- errors --
+0..5 missing-end-tag "<Foo>"
+5..11 end-tag-without-open-element "</foo>"

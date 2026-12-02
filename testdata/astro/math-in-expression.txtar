@@ -1,0 +1,10 @@
+@astrojs/compiler-rs 0.5.3 reads braces inside a <math> nested in an expression as text too; the } after </math> closes the expression.
+-- input --
+<p>{a && <math>{b}</math>}</p>
+-- tree --
+<p> 0..30 open-end 3 end-tag 26..30
+  {} 3..26 code 4..25 markup 9..25
+    <math> 9..25 open-end 15 end-tag 18..25
+      "{b}" 15..18
+"\n" 30..31
+-- errors --

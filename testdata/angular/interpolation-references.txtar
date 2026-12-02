@@ -1,0 +1,62 @@
+Angular decodes the character references of a text or an attribute value and finds its
+interpolations in the decoded text, so a brace written as a reference opens or closes one. A
+textarea or title ends its text at each reference, and an interpolation does not cross it there.
+Inside an interpolation references are not checked, except in a textarea or title, whose content
+Angular's lexer decodes whole.
+-- input --
+<a title="&#123;&#123; a }}" alt="x &lbrace;{b}} y">x</a>
+<a title="{{ a &#125;&#125; b }}">x</a>
+<p>&#123;&#123; a &#125;&#125;</p>
+<p>{{ a &#125;&#125; b }}</p>
+<p>{{ a &amp;&amp; b &foo; }}</p>
+<p>{{ "&quot;" }}</p>
+<textarea>{{ a &amp; b }}</textarea>
+<textarea>x &amp; {{ b }}</textarea>
+<textarea>{{ "&foo;" }}</textarea>
+<p title="{{ a &#125;&#125;">{{ b &#125;&#125;</p>
+-- tree --
+<a> 0..57 open-end 52 end-tag 53..57
+  @title 3..28 parts 10..27
+    {} 10..27 code 22..25
+  @alt 29..51 parts 34..50
+    "x " 34..36
+    {} 36..48 code 45..46
+    " y" 48..50
+  "x" 52..53
+"\n" 57..58
+<a> 58..97 open-end 92 end-tag 93..97
+  @title 61..91 parts 68..90
+    {} 68..85 code 70..73
+    " b }}" 85..90
+  "x" 92..93
+"\n" 97..98
+<p> 98..132 open-end 101 end-tag 128..132
+  {} 101..128 code 113..116
+"\n" 132..133
+<p> 133..162 open-end 136 end-tag 158..162
+  {} 136..153 code 138..141
+  " b }}" 153..158
+"\n" 162..163
+<p> 163..196 open-end 166 end-tag 192..196
+  {} 166..192 code 168..190
+"\n" 196..197
+<p> 197..218 open-end 200 end-tag 214..218
+  "{{ \"\"\" }}" 200..214
+"\n" 218..219
+<textarea> 219..255 open-end 229 end-tag 244..255 escapable-raw-text
+  "{{ a & b }}" 229..244
+"\n" 255..256
+<textarea> 256..292 open-end 266 end-tag 281..292 escapable-raw-text
+  "x & " 266..274
+  {} 274..281 code 276..279
+"\n" 292..293
+<textarea> 293..327 open-end 303 end-tag 316..327 escapable-raw-text
+  "{{ \"&foo;\" }}" 303..316
+"\n" 327..328
+<p> 328..378 open-end 357 end-tag 374..378
+  @title 331..356 parts 338..355
+    {} 338..355 code 340..343
+  {} 357..374 code 359..362
+"\n" 378..379
+-- errors --
+307..312 unknown-named-character-reference "&foo;"

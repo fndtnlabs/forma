@@ -1,0 +1,16 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript's JSX parser read type arguments after the name of a start tag, space allowed before them, in template content and in markup nested in an expression: <A<0>/> closes itself and <Foo<{a: 1}> x="1"/> has the attribute x. An empty list, as in <a<>, is read as one, as TypeScript reads it, and reports empty-type-arguments, as compiler-rs rejects it.
+-- input --
+{<A<0>/>}<A<T>>x</A><Foo<{a: 1}> x="1"/><A <T>/><a<>>y</a>
+-- tree --
+{} 0..9 code 1..8 sole markup 1..8
+  <A> 1..8 open-end 8 self-closing
+<A> 9..20 open-end 15 end-tag 16..20
+  "x" 15..16
+<Foo> 20..40 open-end 40 self-closing
+  @x 33..38 value 36..37 "1"
+<A> 40..48 open-end 48 self-closing
+<a> 48..58 open-end 53 end-tag 54..58
+  "y" 53..54
+"\n" 58..59
+-- errors --
+50..52 empty-type-arguments "<>"

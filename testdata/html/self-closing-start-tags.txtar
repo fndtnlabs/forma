@@ -1,0 +1,13 @@
+Element.SelfClosing reports a start tag that ends with />, void or not; in an unquoted value the / belongs to the value, as WHATWG 13.2.5.38 reads it, so <input a=b/> does not close itself.
+-- input --
+<br/><input a=b/><div/><svg><path /></svg>
+-- tree --
+<br> 0..5 open-end 5 self-closing void
+<input> 5..17 open-end 17 void
+  @a 12..16 value 14..16 "b/"
+<div> 17..23 open-end 23 self-closing
+<svg> 23..42 open-end 28 end-tag 36..42
+  <path> 28..36 open-end 36 self-closing
+"\n" 42..43
+-- errors --
+17..23 non-void-html-element-start-tag-with-trailing-solidus "<div/>"

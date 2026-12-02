@@ -1,0 +1,14 @@
+Components and slot get no browser-repair checks.
+-- input --
+<head><slot name="head" /></head>
+<p><Card></Card><my-element></my-element></p>
+-- tree --
+<head> 0..33 open-end 6 end-tag 26..33
+  <slot> 6..26 open-end 26 self-closing
+    @name 12..23 value 18..22 "head"
+"\n" 33..34
+<p> 34..79 open-end 37 end-tag 75..79
+  <Card> 37..50 open-end 43 end-tag 43..50
+  <my-element> 50..75 open-end 62 end-tag 62..75
+"\n" 79..80
+-- errors --

@@ -1,0 +1,10 @@
+An end tag that closes an element with open children reports misnested-end-tag.
+-- input --
+<div><span></div></span>
+-- tree --
+<div> 0..17 open-end 5 end-tag 11..17
+  <span> 5..11 open-end 11
+"\n" 24..25
+-- errors --
+11..17 misnested-end-tag "</div>"
+17..24 end-tag-without-open-element "</span>"

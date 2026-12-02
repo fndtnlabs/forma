@@ -1,0 +1,8 @@
+A / after an operand inside an expression divides rather than starting a regular expression.
+-- input --
+<p>{a / b}</p>
+-- tree --
+<p> 0..14 open-end 3 end-tag 10..14
+  {} 3..10 code 4..9
+"\n" 14..15
+-- errors --

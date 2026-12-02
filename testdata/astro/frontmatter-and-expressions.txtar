@@ -1,0 +1,29 @@
+Frontmatter and expressions are nodes; an empty {/* */} is an Empty expression.
+-- input --
+---
+const a = 1;
+---
+<p a={1} b={-2} c="s" {d} {...e} class:list={f} client:load>{null}{undefined}{x}{...y}{/* */}</p>
+-- tree --
+--- 0..20 code 3..17
+"\n" 20..21
+<p> 21..118 open-end 81 end-tag 114..118
+  @a 24..29
+    {} 26..29 code 27..28
+  @b 30..36
+    {} 32..36 code 33..35
+  @c 37..42 value 40..41 "s"
+  @ 43..46
+    {} 43..46 code 44..45
+  @ 47..53
+    {} 47..53 code 48..52 spread
+  @class:list 54..68
+    {} 65..68 code 66..67
+  @client:load 69..80
+  {} 81..87 code 82..86
+  {} 87..98 code 88..97
+  {} 98..101 code 99..100
+  {} 101..107 code 102..106 spread
+  {} 107..114 code 108..113 empty
+"\n" 118..119
+-- errors --

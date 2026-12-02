@@ -1,0 +1,72 @@
+Block tags written in a way Svelte rejects: a space before # or @, no space after the name,
+a missing or extra header, a snippet with no parameters and an each key with no as.
+-- input --
+{ #if a}x{/if}
+{#if(a)}x{/if}
+{#if}x{/if}
+{#if a}x{:else b}y{/if}
+{#if a}x{/if b}
+{#snippet foo}x{/snippet}
+{#snippet}x{/snippet}
+{#each items, i (i)}x{/each}
+{#await p}x{:then }y{/await}
+{@html}
+{#if a}x{ /if}
+-- tree --
+#if 0..14
+  :if 0..14 name 3..5 header 6..7 "a" open-end 8 end-tag 9..14
+    "x" 8..9
+"\n" 14..15
+#if 15..29
+  :if 15..29 name 17..19 header 19..22 "(a)" open-end 23 end-tag 24..29
+    "x" 23..24
+"\n" 29..30
+#if 30..41
+  :if 30..41 name 32..34 header 34..34 "" open-end 35 end-tag 36..41
+    "x" 35..36
+"\n" 41..42
+#if 42..65
+  :if 42..50 name 44..46 header 47..48 "a" open-end 49
+    "x" 49..50
+  :else 50..65 name 52..56 header 57..58 "b" open-end 59 end-tag 60..65
+    "y" 59..60
+"\n" 65..66
+#if 66..81
+  :if 66..81 name 68..70 header 71..72 "a" open-end 73 end-tag 74..81
+    "x" 73..74
+"\n" 81..82
+#snippet 82..107
+  :snippet 82..107 name 84..91 header 92..95 "foo" open-end 96 end-tag 97..107
+    "x" 96..97
+"\n" 107..108
+#snippet 108..129
+  :snippet 108..129 name 110..117 header 117..117 "" open-end 118 end-tag 119..129
+    "x" 118..119
+"\n" 129..130
+#each 130..158
+  :each 130..158 name 132..136 header 137..149 "items, i (i)" open-end 150 end-tag 151..158
+    "x" 150..151
+"\n" 158..159
+#await 159..187
+  :await 159..170 name 161..166 header 167..168 "p" open-end 169
+    "x" 169..170
+  :then 170..187 name 172..176 header 176..176 "" open-end 178 end-tag 179..187
+    "y" 178..179
+"\n" 187..188
+#html 188..195 void
+  :html 188..195 name 190..194 header 194..194 "" open-end 195
+"\n" 195..196
+#if 196..210
+  :if 196..210 name 198..200 header 201..202 "a" open-end 203 end-tag 204..210
+    "x" 203..204
+"\n" 210..211
+-- errors --
+0..3 invalid-block-tag "{ #"
+15..23 invalid-block-tag "{#if(a)}"
+30..35 invalid-block-tag "{#if}"
+50..59 invalid-block-tag "{:else b}"
+74..81 invalid-block-tag "{/if b}"
+82..96 invalid-block-tag "{#snippet foo}"
+108..118 invalid-block-tag "{#snippet}"
+170..178 invalid-block-tag "{:then }"
+188..195 invalid-block-tag "{@html}"

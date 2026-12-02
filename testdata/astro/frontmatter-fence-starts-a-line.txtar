@@ -1,0 +1,12 @@
+Correction: a fence must start a line, so a---b does not close the frontmatter.
+-- input --
+---
+const c = a---b;
+---
+<p></p>
+-- tree --
+--- 0..24 code 3..21
+"\n" 24..25
+<p> 25..32 open-end 28 end-tag 28..32
+"\n" 32..33
+-- errors --

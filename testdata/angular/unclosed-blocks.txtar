@@ -1,0 +1,22 @@
+A block that the source ends inside reports missing-end-tag.
+-- input --
+<main>
+  @if (a) {
+    @for (x of xs; track x) {
+      <p>{{ x }}</p>
+-- tree --
+<main> 0..70 open-end 6
+  "\n  " 6..9
+  #if 9..70
+    :if 9..70 name 10..12 header 14..15 "a" open-end 18
+      "\n    " 18..23
+      #for 23..70
+        :for 23..70 name 24..27 header 29..45 "x of xs; track x" open-end 48
+          "\n      " 48..55
+          <p> 55..69 open-end 58 end-tag 65..69
+            {} 58..65 code 60..63
+          "\n" 69..70
+-- errors --
+0..6 missing-end-tag "<main>"
+9..18 missing-end-tag "@if (a) {"
+23..48 missing-end-tag "@for (x of xs; track x) {"

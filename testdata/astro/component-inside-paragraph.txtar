@@ -1,0 +1,15 @@
+A component's output is unknown, so elements inside it are not checked against the elements
+around it, and the tree keeps them inside the component.
+-- input --
+<p><Card><div>x</div></Card></p><a><Card><a>y</a></Card></a>
+-- tree --
+<p> 0..32 open-end 3 end-tag 28..32
+  <Card> 3..28 open-end 9 end-tag 21..28
+    <div> 9..21 open-end 14 end-tag 15..21
+      "x" 14..15
+<a> 32..60 open-end 35 end-tag 56..60
+  <Card> 35..56 open-end 41 end-tag 49..56
+    <a> 41..49 open-end 44 end-tag 45..49
+      "y" 44..45
+"\n" 60..61
+-- errors --

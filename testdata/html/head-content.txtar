@@ -1,0 +1,13 @@
+bgsound belongs in the head, and noscript after the head is body content.
+-- input --
+<html><head><bgsound></head><bgsound><noscript>x</noscript></html>
+-- tree --
+<html> 0..66 open-end 6 end-tag 59..66
+  <head> 6..28 open-end 12 end-tag 21..28
+    <bgsound> 12..21 open-end 21 void
+  <bgsound> 28..37 open-end 37 void
+  <noscript> 37..59 open-end 47 end-tag 48..59 raw-text
+    "x" 47..48
+"\n" 66..67
+-- errors --
+28..37 misplaced-head-element "<bgsound>"

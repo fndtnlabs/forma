@@ -1,0 +1,33 @@
+Svelte accepts HTML and custom element names, namespaced names and components, which start with
+an upper case letter or hold a dot, and rejects a:b, my_tag and a:. <Ünïcode> is a component to
+Svelte, but the HTML tokenizer reads a tag name that starts outside ASCII as text, a deliberate
+stricter deviation.
+-- input --
+<my-élément></my-élément>
+<a:b></a:b>
+<Card.Header></Card.Header>
+<ui.button></ui.button>
+<Ünïcode></Ünïcode>
+<my_tag></my_tag>
+<a:></a:>
+-- tree --
+<my-élément> 0..29 open-end 14 end-tag 14..29
+"\n" 29..30
+<a:b> 30..41 open-end 35 end-tag 35..41
+"\n" 41..42
+<Card.Header> 42..69 open-end 55 end-tag 55..69
+"\n" 69..70
+<ui.button> 70..93 open-end 81 end-tag 81..93
+"\n<Ünïcode>" 93..105
+<!--> 105..117
+"\n" 117..118
+<my_tag> 118..135 open-end 126 end-tag 126..135
+"\n" 135..136
+<a:> 136..145 open-end 140 end-tag 140..145
+"\n" 145..146
+-- errors --
+31..34 invalid-tag-name "a:b"
+94..95 invalid-first-character-of-tag-name "<"
+105..109 invalid-first-character-of-tag-name "</Ü"
+119..125 invalid-tag-name "my_tag"
+137..139 invalid-tag-name "a:"

@@ -1,0 +1,10 @@
+An end tag does not match an element outside the innermost open fragment: </div> inside <> finds
+no open div there, and the div outside stays unclosed.
+-- input --
+<div><></div></>
+-- tree --
+<div> 0..17 open-end 5
+  "\n" 16..17
+-- errors --
+0..5 missing-end-tag "<div>"
+7..13 end-tag-without-open-element "</div>"

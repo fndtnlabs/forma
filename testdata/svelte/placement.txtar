@@ -1,0 +1,81 @@
+Elements and text that their parent or an ancestor may not hold, as Svelte reports them;
+blocks, components and snippets end the search.
+-- input --
+<table><tr><td>a</td></tr></table>
+<table>
+	{#each rows as row}
+		<tr><td>{row}</td></tr>
+	{/each}
+</table>
+<p><span><div></div></span></p>
+<Table><tr></tr></Table>
+{#snippet cells()}<td></td>{/snippet}
+<tbody>text</tbody>
+<tr>{cell}</tr>
+<dl><dd><dl><dt></dt></dl></dd></dl>
+<a><svelte:boundary><a></a></svelte:boundary></a>
+<h1><span><h2></h2></span></h1>
+<my-row><td></td></my-row>
+<svelte:head><table>text</table></svelte:head>
+-- tree --
+<table> 0..34 open-end 7 end-tag 26..34
+  <tr> 7..26 open-end 11 end-tag 21..26
+    <td> 11..21 open-end 15 end-tag 16..21
+      "a" 15..16
+"\n" 34..35
+<table> 35..107 open-end 42 end-tag 99..107
+  "\n\t" 42..44
+  #each 44..98
+    :each 44..98 name 46..50 header 51..62 "rows as row" open-end 63 end-tag 91..98
+      "\n\t\t" 63..66
+      <tr> 66..89 open-end 70 end-tag 84..89
+        <td> 70..84 open-end 74 end-tag 79..84
+          {} 74..79 code 75..78
+      "\n\t" 89..91
+  "\n" 98..99
+"\n" 107..108
+<p> 108..139 open-end 111 end-tag 135..139
+  <span> 111..135 open-end 117 end-tag 128..135
+    <div> 117..128 open-end 122 end-tag 122..128
+"\n" 139..140
+<Table> 140..164 open-end 147 end-tag 156..164
+  <tr> 147..156 open-end 151 end-tag 151..156
+"\n" 164..165
+#snippet 165..202
+  :snippet 165..202 name 167..174 header 175..182 "cells()" open-end 183 end-tag 192..202
+    <td> 183..192 open-end 187 end-tag 187..192
+"\n" 202..203
+<tbody> 203..222 open-end 210 end-tag 214..222
+  "text" 210..214
+"\n" 222..223
+<tr> 223..238 open-end 227 end-tag 233..238
+  {} 227..233 code 228..232
+"\n" 238..239
+<dl> 239..275 open-end 243 end-tag 270..275
+  <dd> 243..270 open-end 247 end-tag 265..270
+    <dl> 247..265 open-end 251 end-tag 260..265
+      <dt> 251..260 open-end 255 end-tag 255..260
+"\n" 275..276
+<a> 276..325 open-end 279 end-tag 321..325
+  <svelte:boundary> 279..321 open-end 296 end-tag 303..321
+    <a> 296..303 open-end 299 end-tag 299..303
+"\n" 325..326
+<h1> 326..357 open-end 330 end-tag 352..357
+  <span> 330..352 open-end 336 end-tag 345..352
+    <h2> 336..345 open-end 340 end-tag 340..345
+"\n" 357..358
+<my-row> 358..384 open-end 366 end-tag 375..384
+  <td> 366..375 open-end 370 end-tag 370..375
+"\n" 384..385
+<svelte:head> 385..431 open-end 398 end-tag 417..431
+  <table> 398..417 open-end 405 end-tag 409..417
+    "text" 405..409
+"\n" 431..432
+-- errors --
+7..11 misplaced-element "<tr>"
+117..122 misplaced-element "<div>"
+210..214 misplaced-element "text"
+227..233 misplaced-element "{cell}"
+296..299 misplaced-element "<a>"
+336..340 misplaced-element "<h2>"
+405..409 misplaced-element "text"

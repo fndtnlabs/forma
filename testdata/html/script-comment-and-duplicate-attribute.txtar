@@ -1,0 +1,16 @@
+<!--<script inside a script and a repeated attribute are reported.
+-- input --
+<script><!--<script></script>
+<p a="&copy=1" b="&copy;" b="c"></p>
+-- tree --
+<script> 0..29 open-end 8 end-tag 20..29 raw-text
+  "<!--<script>" 8..20
+"\n" 29..30
+<p> 30..66 open-end 62 end-tag 62..66
+  @a 33..44 value 36..43 "&copy=1"
+  @b 45..55 value 48..54 "©"
+  @b 56..61 value 59..60 "c"
+"\n" 66..67
+-- errors --
+12..19 script-in-script-comment "<script"
+56..61 duplicate-attribute "b=\"c\""

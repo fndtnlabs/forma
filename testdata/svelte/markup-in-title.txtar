@@ -1,0 +1,9 @@
+A title at the root holds elements in Svelte, so its markup is not text.
+-- input --
+<title><b>x</b></title>
+-- tree --
+<title> 0..23 open-end 7 end-tag 15..23
+  <b> 7..15 open-end 10 end-tag 11..15
+    "x" 10..11
+"\n" 23..24
+-- errors --

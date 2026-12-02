@@ -1,0 +1,9 @@
+A CDATA section in SVG that the source ends inside reports eof-in-cdata.
+-- input without newline --
+<svg><![CDATA[x
+-- tree --
+<svg> 0..15 open-end 5
+  "x" 5..15
+-- errors --
+0..5 missing-end-tag "<svg>"
+5..15 eof-in-cdata "<![CDATA[x"

@@ -1,0 +1,7 @@
+A bogus doctype that the source ends inside reports only the error that made it bogus.
+-- input without newline --
+<!DOCTYPE a !
+-- tree --
+<!doctype> 0..13
+-- errors --
+12..12 invalid-character-sequence-after-doctype-name ""

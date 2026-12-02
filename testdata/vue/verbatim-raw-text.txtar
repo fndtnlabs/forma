@@ -1,0 +1,13 @@
+v-pre turns off interpolations in escapable raw text too.
+-- input --
+<template><textarea v-pre>{{ a</textarea><title v-pre>{{</title></template>
+-- tree --
+<template> 0..75 open-end 10 end-tag 64..75
+  <textarea> 10..41 open-end 26 end-tag 30..41 escapable-raw-text
+    @v-pre 20..25
+    "{{ a" 26..30
+  <title> 41..64 open-end 54 end-tag 56..64 escapable-raw-text
+    @v-pre 48..53
+    "{{" 54..56
+"\n" 75..76
+-- errors --

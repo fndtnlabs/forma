@@ -1,0 +1,78 @@
+Svelte's own grammar in block headers: an each context and index and its key, the pattern after
+then and catch, and the snippet name; the rest of a header is left to a JavaScript parser.
+-- input --
+{#each a as}x{/each}
+{#each a as b c}x{/each}
+{#each a as b, i, j}x{/each}
+{#each a as item, let}x{/each}
+{#each a as b (k) extra}x{/each}
+{#each a as { id, tags: [first] }, i (id)}x{/each}
+{#each a, i (i)}x{/each}
+{#each a, i (k)}x{/each}
+{#await a then b catch c}x{/await}
+{#await a ? then : b}x{:then}y{/await}
+{#await a}x{:catch e f}y{/await}
+{#snippet eval()}x{/snippet}
+-- tree --
+#each 0..20
+  :each 0..20 name 2..6 header 7..11 "a as" open-end 12 end-tag 13..20
+    "x" 12..13
+"\n" 20..21
+#each 21..45
+  :each 21..45 name 23..27 header 28..36 "a as b c" open-end 37 end-tag 38..45
+    "x" 37..38
+"\n" 45..46
+#each 46..74
+  :each 46..74 name 48..52 header 53..65 "a as b, i, j" open-end 66 end-tag 67..74
+    "x" 66..67
+"\n" 74..75
+#each 75..105
+  :each 75..105 name 77..81 header 82..96 "a as item, let" open-end 97 end-tag 98..105
+    "x" 97..98
+"\n" 105..106
+#each 106..138
+  :each 106..138 name 108..112 header 113..129 "a as b (k) extra" open-end 130 end-tag 131..138
+    "x" 130..131
+"\n" 138..139
+#each 139..189
+  :each 139..189 name 141..145 header 146..180 "a as { id, tags: [first] }, i (id)" open-end 181 end-tag 182..189
+    "x" 181..182
+"\n" 189..190
+#each 190..214
+  :each 190..214 name 192..196 header 197..205 "a, i (i)" open-end 206 end-tag 207..214
+    "x" 206..207
+"\n" 214..215
+#each 215..239
+  :each 215..239 name 217..221 header 222..230 "a, i (k)" open-end 231 end-tag 232..239
+    "x" 231..232
+"\n" 239..240
+#await 240..274
+  :await 240..274 name 242..247 header 248..264 "a then b catch c" open-end 265 end-tag 266..274
+    "x" 265..266
+"\n" 274..275
+#await 275..313
+  :await 275..297 name 277..282 header 283..295 "a ? then : b" open-end 296
+    "x" 296..297
+  :then 297..313 name 299..303 header 303..303 "" open-end 304 end-tag 305..313
+    "y" 304..305
+"\n" 313..314
+#await 314..346
+  :await 314..325 name 316..321 header 322..323 "a" open-end 324
+    "x" 324..325
+  :catch 325..346 name 327..332 header 333..336 "e f" open-end 337 end-tag 338..346
+    "y" 337..338
+"\n" 346..347
+#snippet 347..375
+  :snippet 347..375 name 349..356 header 357..363 "eval()" open-end 364 end-tag 365..375
+    "x" 364..365
+"\n" 375..376
+-- errors --
+0..12 invalid-block-tag "{#each a as}"
+21..37 invalid-block-tag "{#each a as b c}"
+46..66 invalid-block-tag "{#each a as b, i, j}"
+75..97 invalid-block-tag "{#each a as item, let}"
+106..130 invalid-block-tag "{#each a as b (k) extra}"
+215..231 invalid-block-tag "{#each a, i (k)}"
+240..265 invalid-block-tag "{#await a then b catch c}"
+325..337 invalid-block-tag "{:catch e f}"
+347..364 invalid-block-tag "{#snippet eval()}"

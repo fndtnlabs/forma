@@ -1,0 +1,33 @@
+A start tag that Angular's parser lets close its parent reports implied-end, also with a
+different case; the parent's end tag then closes nothing. Inside SVG the table does not apply.
+-- input --
+<ul><li>One<li>Two</li></ul>
+<P><DIV>block</DIV>
+<table><tr><td>a<td>b</td></tr></table>
+<svg><p><div></div></p></svg>
+-- tree --
+<ul> 0..28 open-end 4 end-tag 23..28
+  <li> 4..11 open-end 8
+    "One" 8..11
+  <li> 11..23 open-end 15 end-tag 18..23
+    "Two" 15..18
+"\n" 28..29
+<P> 29..32 open-end 32
+<DIV> 32..48 open-end 37 end-tag 42..48
+  "block" 37..42
+"\n" 48..49
+<table> 49..88 open-end 56 end-tag 80..88
+  <tr> 56..80 open-end 60 end-tag 75..80
+    <td> 60..65 open-end 64
+      "a" 64..65
+    <td> 65..75 open-end 69 end-tag 70..75
+      "b" 69..70
+"\n" 88..89
+<svg> 89..118 open-end 94 end-tag 112..118
+  <p> 94..112 open-end 97 end-tag 108..112
+    <div> 97..108 open-end 102 end-tag 102..108
+"\n" 118..119
+-- errors --
+11..15 implied-end "<li>"
+32..37 implied-paragraph-end "<DIV>"
+65..69 implied-end "<td>"

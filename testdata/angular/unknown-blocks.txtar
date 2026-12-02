@@ -1,0 +1,25 @@
+An @ followed by a name that starts like a block name is a block tag; an unknown one is an
+error. Other @ text, and @ followed by a space, is text.
+-- input --
+@iffy {x}
+@elsewhere {y}
+user@example.com @ if (x) @Input
+@else
+if (a) {b}
+-- tree --
+#iffy 0..9
+  :iffy 0..9 name 1..5 header 5..5 "" open-end 7 end-tag 8..9
+    "x" 7..8
+"\n" 9..10
+#elsewhere 10..24
+  :elsewhere 10..24 name 11..20 header 20..20 "" open-end 22 end-tag 23..24
+    "y" 22..23
+"\nuser@example.com @ if (x) @Input\n" 24..58
+#else if 58..74
+  :else if 58..74 name 59..66 header 68..69 "a" open-end 72 end-tag 73..74
+    "b" 72..73
+"\n" 74..75
+-- errors --
+0..7 unknown-block "@iffy {"
+10..22 unknown-block "@elsewhere {"
+58..72 unknown-block "@else\nif (a) {"

@@ -1,0 +1,54 @@
+A branch tag that does not follow the } of a block that takes it is an error, and still opens a
+body that its } closes.
+-- input --
+<p>text</p>
+@else {a}
+@if (a) {x} text @else {y}
+@if (a) {x} @empty {y}
+@for (x of xs; track x) {} @placeholder {p}
+<div>@if (a) {x}</div>@else {z}
+-- tree --
+<p> 0..11 open-end 3 end-tag 7..11
+  "text" 3..7
+"\n" 11..12
+#else 12..21
+  :else 12..21 name 13..17 header 17..17 "" open-end 19 end-tag 20..21
+    "a" 19..20
+"\n" 21..22
+#if 22..33
+  :if 22..33 name 23..25 header 27..28 "a" open-end 31 end-tag 32..33
+    "x" 31..32
+" text " 33..39
+#else 39..48
+  :else 39..48 name 40..44 header 44..44 "" open-end 46 end-tag 47..48
+    "y" 46..47
+"\n" 48..49
+#if 49..60
+  :if 49..60 name 50..52 header 54..55 "a" open-end 58 end-tag 59..60
+    "x" 58..59
+" " 60..61
+#empty 61..71
+  :empty 61..71 name 62..67 header 67..67 "" open-end 69 end-tag 70..71
+    "y" 69..70
+"\n" 71..72
+#for 72..98
+  :for 72..98 name 73..76 header 78..94 "x of xs; track x" open-end 97 end-tag 97..98
+" " 98..99
+#placeholder 99..115
+  :placeholder 99..115 name 100..111 header 111..111 "" open-end 113 end-tag 114..115
+    "p" 113..114
+"\n" 115..116
+<div> 116..138 open-end 121 end-tag 132..138
+  #if 121..132
+    :if 121..132 name 122..124 header 126..127 "a" open-end 130 end-tag 131..132
+      "x" 130..131
+#else 138..147
+  :else 138..147 name 139..143 header 143..143 "" open-end 145 end-tag 146..147
+    "z" 145..146
+"\n" 147..148
+-- errors --
+12..19 misplaced-branch "@else {"
+39..46 misplaced-branch "@else {"
+61..69 misplaced-branch "@empty {"
+99..113 misplaced-branch "@placeholder {"
+138..145 misplaced-branch "@else {"

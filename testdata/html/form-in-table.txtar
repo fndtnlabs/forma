@@ -1,0 +1,21 @@
+A form in a table is left empty by a browser, which moves its content out of it; a form nested in
+a form inside a template is not dropped.
+-- input --
+<table><form><input></form></table><table><form><tr><td>x</td></tr></form></table><template><form><form></form></form></template>
+-- tree --
+<table> 0..35 open-end 7 end-tag 27..35
+  <form> 7..27 open-end 13 end-tag 20..27
+    <input> 13..20 open-end 20 void
+<table> 35..82 open-end 42 end-tag 74..82
+  <form> 42..74 open-end 48 end-tag 67..74
+    <tr> 48..67 open-end 52 end-tag 62..67
+      <td> 52..62 open-end 56 end-tag 57..62
+        "x" 56..57
+<template> 82..129 open-end 92 end-tag 118..129
+  <form> 92..118 open-end 98 end-tag 111..118
+    <form> 98..111 open-end 104 end-tag 104..111
+"\n" 129..130
+-- errors --
+7..13 foster-parented-content "<form>"
+13..20 foster-parented-content "<input>"
+42..48 foster-parented-content "<form>"

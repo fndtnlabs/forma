@@ -1,0 +1,15 @@
+Numeric character references without digits, beyond U+10FFFF, or to a control character, a
+noncharacter or a surrogate.
+-- input --
+<p>&#; &#x; &#1114112; &#x80; &#xFFFE; &#xD800;</p>
+-- tree --
+<p> 0..51 open-end 3 end-tag 47..51
+  "&#; &#x; � € \ufffe �" 3..47
+"\n" 51..52
+-- errors --
+3..5 absence-of-digits-in-numeric-character-reference "&#"
+7..10 absence-of-digits-in-numeric-character-reference "&#x"
+12..22 character-reference-outside-unicode-range "&#1114112;"
+23..29 control-character-reference "&#x80;"
+30..38 noncharacter-character-reference "&#xFFFE;"
+39..47 surrogate-character-reference "&#xD800;"

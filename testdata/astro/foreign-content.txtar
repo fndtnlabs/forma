@@ -1,0 +1,15 @@
+Astro's compiler reads script and style as raw text inside SVG too, and keeps input void; a browser still moves an HTML element out of the SVG.
+-- input --
+<svg><style>a<b</style><script>c<d</script><input><p>e</p></svg>
+-- tree --
+<svg> 0..64 open-end 5 end-tag 58..64
+  <style> 5..23 open-end 12 end-tag 15..23 raw-text
+    "a<b" 12..15
+  <script> 23..43 open-end 31 end-tag 34..43 raw-text
+    "c<d" 31..34
+  <input> 43..50 open-end 50 void
+  <p> 50..58 open-end 53 end-tag 54..58
+    "e" 53..54
+"\n" 64..65
+-- errors --
+50..53 implied-end "<p>"

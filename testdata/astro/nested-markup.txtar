@@ -1,0 +1,19 @@
+Markup nested in an expression is parsed with the same builder.
+-- input --
+<Card title={<b>x</b>}>{list.map((item) => <i>{item}</i>)}</Card><script>a</script><script is:inline>b</script>
+-- tree --
+<Card> 0..65 open-end 23 end-tag 58..65
+  @title 6..22
+    {} 12..22 code 13..21 sole markup 13..21
+      <b> 13..21 open-end 16 end-tag 17..21
+        "x" 16..17
+  {} 23..58 code 24..57 markup 43..56
+    <i> 43..56 open-end 46 end-tag 52..56
+      {} 46..52 code 47..51
+<script> 65..83 open-end 73 end-tag 74..83 raw-text
+  "a" 73..74
+<script> 83..111 open-end 101 end-tag 102..111 raw-text
+  @is:inline 91..100
+  "b" 101..102
+"\n" 111..112
+-- errors --

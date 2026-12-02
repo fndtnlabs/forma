@@ -1,0 +1,13 @@
+Comments between attributes are kept in the element's Comments.
+-- input --
+<div // a line comment
+  class="a" /* a block
+  comment */ (click)="go()"></div>
+-- tree --
+<div> 0..80 open-end 74 end-tag 74..80
+  @class 25..34 value 32..33 "a"
+  @(click) 59..73 value 68..72 "go()"
+  // 5..22
+  // 35..58
+"\n" 80..81
+-- errors --

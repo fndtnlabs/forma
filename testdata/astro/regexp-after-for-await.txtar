@@ -1,0 +1,13 @@
+A / after the ) of a for await loop starts a regular expression.
+-- input --
+---
+for await (const x of y) /`/.test(x);
+---
+<p>x</p>
+-- tree --
+--- 0..45 code 3..42
+"\n" 45..46
+<p> 46..54 open-end 49 end-tag 50..54
+  "x" 49..50
+"\n" 54..55
+-- errors --

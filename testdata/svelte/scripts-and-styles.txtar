@@ -1,0 +1,50 @@
+The root holds one instance script, one module script and one style; nested script and style
+elements end only at their exact end tag, and textarea holds text and expressions.
+-- input --
+<script module>
+	export const x = 1;
+</script>
+<script lang="ts">
+	let { a } = $props();
+</script >
+<style>
+	p { color: red; }
+</style>
+<script>let b;</script>
+<style></style>
+<script context="module"></script>
+<textarea>{a} <b>&amp;</textarea>
+<div><script>x</script ></div><style></style>
+-- tree --
+<script> 0..46 open-end 15 end-tag 37..46 raw-text
+  @module 8..14
+  "\n\texport const x = 1;\n" 15..37
+"\n" 46..47
+<script> 47..99 open-end 65 end-tag 89..99 raw-text
+  @lang 55..64 value 61..63 "ts"
+  "\n\tlet { a } = $props();\n" 65..89
+"\n" 99..100
+<style> 100..135 open-end 107 end-tag 127..135 raw-text
+  "\n\tp { color: red; }\n" 107..127
+"\n" 135..136
+<script> 136..159 open-end 144 end-tag 150..159 raw-text
+  "let b;" 144..150
+"\n" 159..160
+<style> 160..175 open-end 167 end-tag 167..175 raw-text
+"\n" 175..176
+<script> 176..210 open-end 201 end-tag 201..210 raw-text
+  @context 184..200 value 193..199 "module"
+"\n" 210..211
+<textarea> 211..244 open-end 221 end-tag 233..244 escapable-raw-text
+  {} 221..224 code 222..223
+  " <b>&" 224..233
+"\n" 244..245
+<div> 245..291 open-end 250
+  <script> 250..291 open-end 258 raw-text
+    "x</script ></div><style></style>\n" 258..291
+-- errors --
+136..144 duplicate-element "<script>"
+160..167 duplicate-element "<style>"
+176..201 duplicate-element "<script context=\"module\">"
+245..250 missing-end-tag "<div>"
+250..258 missing-end-tag "<script>"

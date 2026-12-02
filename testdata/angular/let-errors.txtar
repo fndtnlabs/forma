@@ -1,0 +1,29 @@
+A @let needs a space, a name, =, a value and a semicolon; what the value holds is left to the
+tool.
+-- input --
+@let;
+@let a-b = 1;
+@let c 2;
+@let e = // nothing
+;
+@let d = 3
+-- tree --
+#let 0..4 void
+  :let 0..4 name 1..4 header 4..4 "" open-end 4
+";\n" 4..6
+#let 6..12 void
+  :let 6..12 name 7..10 header 10..10 "" open-end 12
+"-b = 1;\n" 12..20
+#let 20..27 void
+  :let 20..27 name 21..24 header 24..24 "" open-end 27
+"2;\n" 27..30
+#let 30..51 void
+  :let 30..51 name 31..34 header 35..49 "e = // nothing" open-end 51
+"\n" 51..52
+#let 52..63 void
+  :let 52..63 name 53..56 header 56..56 "" open-end 63
+-- errors --
+0..4 invalid-block-tag "@let"
+6..12 invalid-block-tag "@let a"
+20..27 invalid-block-tag "@let c "
+52..63 invalid-block-tag "@let d = 3\n"

@@ -1,0 +1,14 @@
+A table part at the root of a source without a doctype is accepted: the source can be a fragment rendered inside a table.
+-- input --
+<tr><td>a</td></tr>
+<tr><td>b</td></tr>
+-- tree --
+<tr> 0..19 open-end 4 end-tag 14..19
+  <td> 4..14 open-end 8 end-tag 9..14
+    "a" 8..9
+"\n" 19..20
+<tr> 20..39 open-end 24 end-tag 34..39
+  <td> 24..34 open-end 28 end-tag 29..34
+    "b" 28..29
+"\n" 39..40
+-- errors --

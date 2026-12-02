@@ -1,0 +1,9 @@
+An interpolation the source ends inside reports eof-in-expression.
+-- input --
+<template>{{ a </template>
+-- tree --
+<template> 0..27 open-end 10
+  {} 10..27 code 12..27
+-- errors --
+0..10 missing-end-tag "<template>"
+10..27 eof-in-expression "{{ a </template>\n"

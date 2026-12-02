@@ -1,0 +1,15 @@
+WHATWG 13.2.6.4.7 "in body": a line feed right after the start tag of pre, listing or textarea is ignored.
+-- input --
+<pre>
+a</pre><listing>
+b</listing><textarea>
+c</textarea>
+-- tree --
+<pre> 0..13 open-end 5 end-tag 7..13
+  "a" 6..7
+<listing> 13..34 open-end 22 end-tag 24..34
+  "b" 23..24
+<textarea> 34..57 open-end 44 end-tag 46..57 escapable-raw-text
+  "c" 45..46
+"\n" 57..58
+-- errors --

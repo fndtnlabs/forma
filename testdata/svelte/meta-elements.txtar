@@ -1,0 +1,67 @@
+The <svelte:…> elements: the root-only ones, once each and at the root, and those that hold no
+content.
+-- input --
+<svelte:options runes />
+<svelte:head>
+	<title>{title}</title>
+</svelte:head>
+<svelte:window on:keydown={key} />
+<svelte:document />
+<svelte:body></svelte:body>
+<svelte:boundary><p>x</p></svelte:boundary>
+<svelte:element this={tag}>x</svelte:element>
+<svelte:head></svelte:head>
+<div><svelte:window /></div>
+{#if a}<svelte:body />{/if}
+<svelte:window>x</svelte:window>
+<svelte:foo></svelte:foo>
+-- tree --
+<svelte:options> 0..24 open-end 24 self-closing
+  @runes 16..21
+"\n" 24..25
+<svelte:head> 25..77 open-end 38 end-tag 63..77
+  "\n\t" 38..40
+  <title> 40..62 open-end 47 end-tag 54..62
+    {} 47..54 code 48..53
+  "\n" 62..63
+"\n" 77..78
+<svelte:window> 78..112 open-end 112 self-closing
+  @on:keydown 93..109
+    {} 104..109 code 105..108
+"\n" 112..113
+<svelte:document> 113..132 open-end 132 self-closing
+"\n" 132..133
+<svelte:body> 133..160 open-end 146 end-tag 146..160
+"\n" 160..161
+<svelte:boundary> 161..204 open-end 178 end-tag 186..204
+  <p> 178..186 open-end 181 end-tag 182..186
+    "x" 181..182
+"\n" 204..205
+<svelte:element> 205..250 open-end 232 end-tag 233..250
+  @this 221..231
+    {} 226..231 code 227..230
+  "x" 232..233
+"\n" 250..251
+<svelte:head> 251..278 open-end 264 end-tag 264..278
+"\n" 278..279
+<div> 279..307 open-end 284 end-tag 301..307
+  <svelte:window> 284..301 open-end 301 self-closing
+"\n" 307..308
+#if 308..335
+  :if 308..335 name 310..312 header 313..314 "a" open-end 315 end-tag 330..335
+    <svelte:body> 315..330 open-end 330 self-closing
+"\n" 335..336
+<svelte:window> 336..368 open-end 351 end-tag 352..368
+  "x" 351..352
+"\n" 368..369
+<svelte:foo> 369..394 open-end 381 end-tag 381..394
+"\n" 394..395
+-- errors --
+251..264 duplicate-element "<svelte:head>"
+284..301 duplicate-element "<svelte:window />"
+284..301 misplaced-element "<svelte:window />"
+315..330 duplicate-element "<svelte:body />"
+315..330 misplaced-element "<svelte:body />"
+336..351 duplicate-element "<svelte:window>"
+351..352 unexpected-content "x"
+370..380 invalid-tag-name "svelte:foo"

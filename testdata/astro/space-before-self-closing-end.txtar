@@ -1,0 +1,10 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript read space between the / and > of a start tag, as JSX allows, so <A/ >, <A / > and <div/ > close themselves, in content and in markup nested in an expression.
+-- input --
+{<A/ >}<A / ><div/ >x
+-- tree --
+{} 0..7 code 1..6 sole markup 1..6
+  <A> 1..6 open-end 6 self-closing
+<A> 7..13 open-end 13 self-closing
+<div> 13..20 open-end 20 self-closing
+"x\n" 20..22
+-- errors --

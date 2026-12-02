@@ -1,0 +1,32 @@
+Blocks and elements may not cross: an end tag that closes an element around an open block, and a
+block end tag that closes a block around an open element, close what is inside without its end
+tag.
+-- input --
+<div>
+	{#if a}
+</div>
+{/if}
+{#if b}
+	<section>
+{/if}
+</section>
+-- tree --
+<div> 0..21 open-end 5 end-tag 15..21
+  "\n\t" 5..7
+  #if 7..15
+    :if 7..15 name 9..11 header 12..13 "a" open-end 14
+      "\n" 14..15
+"\n" 21..22
+"\n" 27..28
+#if 28..52
+  :if 28..52 name 30..32 header 33..34 "b" open-end 35 end-tag 47..52
+    "\n\t" 35..37
+    <section> 37..47 open-end 46
+      "\n" 46..47
+"\n" 52..53
+"\n" 63..64
+-- errors --
+15..21 misnested-end-tag "</div>"
+22..27 end-tag-without-open-block "{/if}"
+47..52 misnested-end-tag "{/if}"
+53..63 end-tag-without-open-element "</section>"

@@ -1,0 +1,18 @@
+Angular's void elements take no end tag; keygen is not one of them, and an element in a
+namespace is never void.
+-- input --
+<input><img src="a.png"><keygen></keygen>
+<svg><img></img></svg>
+</br>
+-- tree --
+<input> 0..7 open-end 7 void
+<img> 7..24 open-end 24 void
+  @src 12..23 value 17..22 "a.png"
+<keygen> 24..41 open-end 32 end-tag 32..41
+"\n" 41..42
+<svg> 42..64 open-end 47 end-tag 58..64
+  <img> 47..58 open-end 52 end-tag 52..58
+"\n" 64..65
+"\n" 70..71
+-- errors --
+65..70 void-end-tag "</br>"

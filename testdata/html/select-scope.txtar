@@ -1,0 +1,12 @@
+A select is a scope boundary: a block inside it does not close a p around the select.
+-- input --
+<p><select><div><option>a</option></div><hr></select></p>
+-- tree --
+<p> 0..57 open-end 3 end-tag 53..57
+  <select> 3..53 open-end 11 end-tag 44..53
+    <div> 11..40 open-end 16 end-tag 34..40
+      <option> 16..34 open-end 24 end-tag 25..34
+        "a" 24..25
+    <hr> 40..44 open-end 44 void
+"\n" 57..58
+-- errors --

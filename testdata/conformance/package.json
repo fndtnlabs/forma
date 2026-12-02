@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "dependencies": {
+    "@astrojs/compiler-rs": "0.5.3",
+    "@vue/compiler-dom": "3.5.46",
+    "parse5": "8.1.1"
+  }
+}

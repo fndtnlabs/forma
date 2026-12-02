@@ -1,0 +1,14 @@
+Markup nested in an expression gets the enclosing element as its parent.
+-- input --
+<Card title={<b>x</b>}>{list.map(() => <i>y</i>)}</Card>
+-- tree --
+<Card> 0..56 open-end 23 end-tag 49..56
+  @title 6..22
+    {} 12..22 code 13..21 sole markup 13..21
+      <b> 13..21 open-end 16 end-tag 17..21
+        "x" 16..17
+  {} 23..49 code 24..48 markup 39..47
+    <i> 39..47 open-end 42 end-tag 43..47
+      "y" 42..43
+"\n" 56..57
+-- errors --

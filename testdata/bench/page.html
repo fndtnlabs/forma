@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Field notes &amp; recipes</title>
+    <link rel="stylesheet" href="/styles/main.css">
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+      .card > h2 { margin-block: 0 0.5rem; }
+      a[href^="http"]::after { content: " \2197"; }
+    </style>
+    <script type="module">
+      const items = document.querySelectorAll(".card");
+      for (const item of items) {
+        if (item.dataset.open === "true" && items.length < 10) item.classList.add("open");
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/recipes/" aria-current="page">Recipes</a></li>
+          <li><a href="/notes/">Notes</a></li>
+          <li><a href="https://example.com/about">About</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="content">
+      <h1>Recipes for the week</h1>
+      <p>Seven dinners, one shopping list, and a few notes on what keeps &mdash; and what doesn&#39;t.</p>
+      <section class="card" data-open="true">
+        <h2>Monday: lentil soup</h2>
+        <p>Soften <strong>two onions</strong> and a carrot in olive oil, then add <em>red lentils</em>, cumin and stock.</p>
+        <ol>
+          <li>Rinse 250&nbsp;g of lentils.</li>
+          <li>Simmer for 20 minutes, stirring now and then.</li>
+          <li>Blend half, season, and finish with lemon.</li>
+        </ol>
+        <img src="/images/soup.jpg" alt="A bowl of orange soup" width="640" height="420" loading="lazy">
+      </section>
+      <section class="card">
+        <h2>Tuesday: tray-baked gnocchi</h2>
+        <p>Toss shop-bought gnocchi with cherry tomatoes, garlic and feta; roast at 220&deg;C for 25 minutes.</p>
+        <table>
+          <caption>Per serving</caption>
+          <thead>
+            <tr><th scope="col">Nutrient</th><th scope="col">Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Energy</td><td>540 kcal</td></tr>
+            <tr><td>Protein</td><td>18 g</td></tr>
+            <tr><td>Fibre</td><td>6 g</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="card">
+        <h2>Wednesday: noodles</h2>
+        <form action="/subscribe" method="post">
+          <label for="email">Get the list by email</label>
+          <input id="email" name="email" type="email" required placeholder="you@example.com">
+          <input type="hidden" name="source" value="recipes">
+          <select name="day">
+            <option value="mon">Monday</option>
+            <option value="tue" selected>Tuesday</option>
+            <option value="wed">Wednesday</option>
+          </select>
+          <textarea name="note" rows="3">Anything we should know?</textarea>
+          <button type="submit">Subscribe</button>
+        </form>
+      </section>
+      <!-- the rest of the week is in the archive -->
+      <figure>
+        <svg viewBox="0 0 100 20" role="img" aria-labelledby="chart-title">
+          <title id="chart-title">Dinners cooked per week</title>
+          <rect x="0" y="0" width="70" height="20" fill="currentColor"/>
+          <linearGradient id="fade"><stop offset="0"/><stop offset="1"/></linearGradient>
+        </svg>
+        <figcaption>Seventy percent of planned dinners got cooked.</figcaption>
+      </figure>
+      <pre><code>const list = recipes.flatMap((recipe) =&gt; recipe.ingredients);</code></pre>
+    </main>
+    <footer>
+      <p>&copy; 2026 Field notes. <a href="/feed.xml">RSS</a></p>
+    </footer>
+  </body>
+</html>

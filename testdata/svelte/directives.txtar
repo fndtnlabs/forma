@@ -1,0 +1,60 @@
+Directives with modifiers, directive names that are missing, and directive values that are
+text; style: takes text.
+-- input --
+<div
+	on:click|once|preventDefault={handle}
+	on:keydown
+	bind:value
+	class:active={on}
+	style:color="red {tone}"
+	style:width|important={w}
+	use:action={params}
+	transition:fade|global
+	in:fly={{ y: 20 }}
+	out:fade
+	animate:flip
+	let:item
+	on:focus="{focus}"
+></div>
+<div on:={a} bind:|x={b} on:click="handle" class:x=y use:a="{b}{c}"></div>
+-- tree --
+<div> 0..266 open-end 260 end-tag 260..266
+  @on:click|once|preventDefault 6..43
+    {} 35..43 code 36..42
+  @on:keydown 45..55
+  @bind:value 57..67
+  @class:active 69..86
+    {} 82..86 code 83..85
+  @style:color 88..112 parts 101..111
+    "red " 101..105
+    {} 105..111 code 106..110
+  @style:width|important 114..139
+    {} 136..139 code 137..138
+  @use:action 141..160
+    {} 152..160 code 153..159
+  @transition:fade|global 162..184
+  @in:fly 186..204
+    {} 193..204 code 194..203
+  @out:fade 206..214
+  @animate:flip 216..228
+  @let:item 230..238
+  @on:focus 240..258 parts 250..257
+    {} 250..257 code 251..256
+"\n" 266..267
+<div> 267..341 open-end 335 end-tag 335..341
+  @on: 272..279
+    {} 276..279 code 277..278
+  @bind:|x 280..291
+    {} 288..291 code 289..290
+  @on:click 292..309 value 302..308 "handle"
+  @class:x 310..319 value 318..319 "y"
+  @use:a 320..334 parts 327..333
+    {} 327..330 code 328..329
+    {} 330..333 code 331..332
+"\n" 341..342
+-- errors --
+272..275 missing-directive-name "on:"
+280..285 missing-directive-name "bind:"
+302..308 invalid-directive-value "handle"
+318..319 invalid-directive-value "y"
+327..333 invalid-directive-value "{b}{c}"

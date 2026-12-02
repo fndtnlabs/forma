@@ -1,0 +1,15 @@
+An input in a table is foster-parented unless it is hidden: the in-table insertion mode inserts a
+hidden input in the table and moves any other one before it.
+-- input --
+<table><input type="hidden"><tr><td></td></tr><input type="text"></table>
+-- tree --
+<table> 0..73 open-end 7 end-tag 65..73
+  <input> 7..28 open-end 28 void
+    @type 14..27 value 20..26 "hidden"
+  <tr> 28..46 open-end 32 end-tag 41..46
+    <td> 32..41 open-end 36 end-tag 36..41
+  <input> 46..65 open-end 65 void
+    @type 53..64 value 59..63 "text"
+"\n" 73..74
+-- errors --
+46..65 foster-parented-content "<input type=\"text\">"

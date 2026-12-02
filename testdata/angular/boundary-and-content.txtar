@@ -1,0 +1,43 @@
+@boundary takes @error branches, and @content names a slot of content; what their parameters
+say, such as a when condition or let variables, is left to the tool.
+-- input --
+@boundary {
+  <risky-widget/>
+} @error (when isNetwork($error); let e) {
+  <p>Offline</p>
+} @error (let message = $error, reset = $reset) {
+  <button (click)="reset()">{{ message }}</button>
+}
+@content (header) {<h1>Default</h1>}
+@content (items; let item, index) {<li>{{ item }}</li>}
+-- tree --
+#boundary 0..192
+  :boundary 0..31 name 1..9 header 9..9 "" open-end 11 end-tag 30..31
+    "\n  " 11..14
+    <risky-widget> 14..29 open-end 29 self-closing
+    "\n" 29..30
+  " " 31..32
+  :error 32..91 name 33..38 header 40..69 "when isNetwork($error); let e" open-end 72 end-tag 90..91
+    "\n  " 72..75
+    <p> 75..89 open-end 78 end-tag 85..89
+      "Offline" 78..85
+    "\n" 89..90
+  " " 91..92
+  :error 92..192 name 93..98 header 100..136 "let message = $error, reset = $reset" open-end 139 end-tag 191..192
+    "\n  " 139..142
+    <button> 142..190 open-end 168 end-tag 181..190
+      @(click) 150..167 value 159..166 "reset()"
+      {} 168..181 code 170..179
+    "\n" 190..191
+"\n" 192..193
+#content 193..229
+  :content 193..229 name 194..201 header 203..209 "header" open-end 212 end-tag 228..229
+    <h1> 212..228 open-end 216 end-tag 223..228
+      "Default" 216..223
+"\n" 229..230
+#content 230..285
+  :content 230..285 name 231..238 header 240..262 "items; let item, index" open-end 265 end-tag 284..285
+    <li> 265..284 open-end 269 end-tag 279..284
+      {} 269..279 code 271..277
+"\n" 285..286
+-- errors --

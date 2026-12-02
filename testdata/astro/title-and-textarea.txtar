@@ -1,0 +1,19 @@
+Astro's compiler reads title and textarea content as markup, with expressions, and a browser reads it as text, so a tag or comment in them is reported, as is a < that starts no tag.
+-- input --
+<title>{title} | a < b</title><textarea><b>{x}&lt;</textarea><textarea><!--</textarea>--></textarea>
+-- tree --
+<title> 0..30 open-end 7 end-tag 22..30
+  {} 7..14 code 8..13
+  " | a < b" 14..22
+<textarea> 30..61 open-end 40 end-tag 50..61
+  <b> 40..50 open-end 43
+    {} 43..46 code 44..45
+    "<" 46..50
+<textarea> 61..100 open-end 71 end-tag 89..100
+  <!--> 71..89
+"\n" 100..101
+-- errors --
+19..20 invalid-first-character-of-tag-name "<"
+40..43 markup-in-raw-text "<b>"
+50..61 misnested-end-tag "</textarea>"
+71..89 markup-in-raw-text "<!--</textarea>-->"

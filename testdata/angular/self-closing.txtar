@@ -1,0 +1,31 @@
+Void, custom and foreign elements close themselves; an HTML element Angular knows may not,
+whatever its case.
+-- input --
+<div/><DIV/><listing/>
+<app-card/><ng-container/><ng-template/><ng-content/><unknown-thing/>
+<svg><circle/><a/></svg><svg:rect/><math/>
+<input/><br/>
+-- tree --
+<div> 0..6 open-end 6 self-closing
+<DIV> 6..12 open-end 12 self-closing
+<listing> 12..22 open-end 22 self-closing
+"\n" 22..23
+<app-card> 23..34 open-end 34 self-closing
+<ng-container> 34..49 open-end 49 self-closing
+<ng-template> 49..63 open-end 63 self-closing
+<ng-content> 63..76 open-end 76 self-closing
+<unknown-thing> 76..92 open-end 92 self-closing
+"\n" 92..93
+<svg> 93..117 open-end 98 end-tag 111..117
+  <circle> 98..107 open-end 107 self-closing
+  <a> 107..111 open-end 111 self-closing
+<svg:rect> 117..128 open-end 128 self-closing
+<math> 128..135 open-end 135 self-closing
+"\n" 135..136
+<input> 136..144 open-end 144 self-closing void
+<br> 144..149 open-end 149 self-closing void
+"\n" 149..150
+-- errors --
+0..6 non-void-html-element-start-tag-with-trailing-solidus "<div/>"
+6..12 non-void-html-element-start-tag-with-trailing-solidus "<DIV/>"
+12..22 non-void-html-element-start-tag-with-trailing-solidus "<listing/>"

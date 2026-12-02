@@ -1,0 +1,15 @@
+Names fold ASCII letters only, as HTML does: the Kelvin sign is no k, so <linK> is not a link and has an end tag, </ſcript> does not end a script, and the long s matches no s in an end tag or an attribute name.
+-- input --
+<linK></LINK><script>a</ſcript>b</SCRIPT><xſ>c</xs></xſ><a ſrc=1 src=2></a>
+-- tree --
+<linK> 0..17 open-end 8 end-tag 8..17
+<script> 17..46 open-end 25 end-tag 37..46 raw-text
+  "a</ſcript>b" 25..37
+<xſ> 46..63 open-end 51 end-tag 57..63
+  "c" 51..52
+<a> 63..83 open-end 79 end-tag 79..83
+  @ſrc 66..72 value 71..72 "1"
+  @src 73..78 value 77..78 "2"
+"\n" 83..84
+-- errors --
+52..57 end-tag-without-open-element "</xs>"

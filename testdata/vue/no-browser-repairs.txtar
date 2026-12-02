@@ -1,0 +1,26 @@
+Vue's compiler builds the tree as written, so no browser repair is reported.
+-- input --
+<template>
+  <p><div></div></p>
+  <Foo></foo>
+  <image></image>
+  <keygen></keygen><basefont></basefont><bgsound></bgsound><param></param>
+</template>
+-- tree --
+<template> 0..150 open-end 10 end-tag 139..150
+  "\n  " 10..13
+  <p> 13..31 open-end 16 end-tag 27..31
+    <div> 16..27 open-end 21 end-tag 21..27
+  "\n  " 31..34
+  <Foo> 34..45 open-end 39 end-tag 39..45
+  "\n  " 45..48
+  <image> 48..63 open-end 55 end-tag 55..63
+  "\n  " 63..66
+  <keygen> 66..83 open-end 74 end-tag 74..83
+  <basefont> 83..104 open-end 93 end-tag 93..104
+  <bgsound> 104..123 open-end 113 end-tag 113..123
+  <param> 123..130 open-end 130 void
+  "\n" 138..139
+"\n" 150..151
+-- errors --
+130..138 void-end-tag "</param>"

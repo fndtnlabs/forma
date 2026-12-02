@@ -1,0 +1,14 @@
+A browser ends an inline script or style at its end tag in any case, where Astro's compiler
+matches the case.
+-- input --
+<style is:inline>a</STYLE><p>b</p></style><script>c</SCRIPT>d</script>
+-- tree --
+<style> 0..42 open-end 17 end-tag 34..42 raw-text
+  @is:inline 7..16
+  "a</STYLE><p>b</p>" 17..34
+<script> 42..70 open-end 50 end-tag 61..70 raw-text
+  "c</SCRIPT>d" 50..61
+"\n" 70..71
+-- errors --
+18..25 markup-in-raw-text "</STYLE"
+51..59 markup-in-raw-text "</SCRIPT"

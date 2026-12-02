@@ -1,0 +1,42 @@
+@defer takes triggers and a name; @placeholder, @loading and @error follow its }.
+-- input --
+@defer (on viewport; on timer(500ms), hover(button); prefetch on idle; prefetch when ready;
+  hydrate on interaction; name chart) {
+  <large-chart/>
+} @placeholder (minimum 500ms) {
+  <p>Placeholder</p>
+} @loading (after 100ms; minimum 1s) {
+  <spinner/>
+} @error {
+  <p>Failed</p>
+}
+@defer (hydrate never) {<x-a/>}
+-- tree --
+#defer 0..283
+  :defer 0..150 name 1..6 header 8..128 "on viewport; on timer(500ms), hover(button); prefetch on idle; prefetch when ready;\n  hydrate on interaction; name chart" open-end 131 end-tag 149..150
+    "\n  " 131..134
+    <large-chart> 134..148 open-end 148 self-closing
+    "\n" 148..149
+  " " 150..151
+  :placeholder 151..204 name 152..163 header 165..178 "minimum 500ms" open-end 181 end-tag 203..204
+    "\n  " 181..184
+    <p> 184..202 open-end 187 end-tag 198..202
+      "Placeholder" 187..198
+    "\n" 202..203
+  " " 204..205
+  :loading 205..256 name 206..213 header 215..238 "after 100ms; minimum 1s" open-end 241 end-tag 255..256
+    "\n  " 241..244
+    <spinner> 244..254 open-end 254 self-closing
+    "\n" 254..255
+  " " 256..257
+  :error 257..283 name 258..263 header 263..263 "" open-end 265 end-tag 282..283
+    "\n  " 265..268
+    <p> 268..281 open-end 271 end-tag 277..281
+      "Failed" 271..277
+    "\n" 281..282
+"\n" 283..284
+#defer 284..315
+  :defer 284..315 name 285..290 header 292..305 "hydrate never" open-end 308 end-tag 314..315
+    <x-a> 308..314 open-end 314 self-closing
+"\n" 315..316
+-- errors --

@@ -1,0 +1,8 @@
+null is an operand, as this and true are, so the < after it is a comparison and not markup.
+-- input --
+<p>{null < b}</p>
+-- tree --
+<p> 0..17 open-end 3 end-tag 13..17
+  {} 3..13 code 4..12
+"\n" 17..18
+-- errors --

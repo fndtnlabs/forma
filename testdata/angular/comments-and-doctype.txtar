@@ -1,0 +1,20 @@
+Comments hold anything up to -->; a doctype after content and a CDATA section outside SVG
+and MathML are errors, as in the other dialects.
+-- input --
+<!-- @if (a) { -->
+<p>x</p>
+<!DOCTYPE html>
+<![CDATA[x]]>
+-- tree --
+<!--> 0..18
+"\n" 18..19
+<p> 19..27 open-end 22 end-tag 23..27
+  "x" 22..23
+"\n" 27..28
+<!doctype> 28..43
+"\n" 43..44
+<!--> 44..57
+"\n" 57..58
+-- errors --
+28..43 misplaced-doctype "<!DOCTYPE html>"
+44..53 cdata-in-html-content "<![CDATA["

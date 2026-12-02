@@ -1,0 +1,21 @@
+@astrojs/compiler-rs 0.5.3 reads braces as text inside markup nested in an attribute expression of an element inside <math>: <mi a={<b>{</b>}/> is valid and <mi a={<b>{c}</b>}/> holds the text {c}.
+-- input --
+<math><mi a={<b>{</b>}/><mi a={<b>{c}</b>}/><mi a={<>{c}</>}/></math>
+-- tree --
+<math> 0..69 open-end 6 end-tag 62..69
+  <mi> 6..24 open-end 24 self-closing
+    @a 10..22
+      {} 12..22 code 13..21 sole markup 13..21
+        <b> 13..21 open-end 16 end-tag 17..21
+          "{" 16..17
+  <mi> 24..44 open-end 44 self-closing
+    @a 28..42
+      {} 30..42 code 31..41 sole markup 31..41
+        <b> 31..41 open-end 34 end-tag 37..41
+          "{c}" 34..37
+  <mi> 44..62 open-end 62 self-closing
+    @a 48..60
+      {} 50..60 code 51..59 markup 51..59
+        "{c}" 53..56
+"\n" 69..70
+-- errors --

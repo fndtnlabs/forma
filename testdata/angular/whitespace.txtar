@@ -1,0 +1,15 @@
+Whitespace is text; the leading line break of a pre or textarea is dropped.
+-- input --
+  <pre>
+x</pre>  <textarea>
+y</textarea>
+
+-- tree --
+"  " 0..2
+<pre> 2..15 open-end 7 end-tag 9..15
+  "x" 8..9
+"  " 15..17
+<textarea> 17..40 open-end 27 end-tag 29..40 escapable-raw-text
+  "y" 28..29
+"\n\n" 40..42
+-- errors --

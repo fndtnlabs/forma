@@ -1,0 +1,16 @@
+A directive needs a name after v-, and a dynamic argument needs its closing ].
+-- input --
+<template>
+  <div :[key="a" v-:x="b"></div>
+</template>
+-- tree --
+<template> 0..55 open-end 10 end-tag 44..55
+  "\n  " 10..13
+  <div> 13..43 open-end 37 end-tag 37..43
+    @:[key 18..27 value 25..26 "a"
+    @v-:x 28..36 value 34..35 "b"
+  "\n" 43..44
+"\n" 55..56
+-- errors --
+18..23 missing-dynamic-argument-end ":[key"
+28..30 missing-directive-name "v-"

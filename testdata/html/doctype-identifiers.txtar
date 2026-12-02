@@ -1,0 +1,8 @@
+A doctype with public or system identifiers other than the legacy string is reported.
+-- input --
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+-- tree --
+<!doctype> 0..90
+"\n" 90..91
+-- errors --
+15..15 invalid-character-sequence-after-doctype-name ""

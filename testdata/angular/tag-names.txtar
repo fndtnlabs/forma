@@ -1,0 +1,16 @@
+A tag name ends at a quote, = or <, and a namespace prefix needs a name after it.
+-- input --
+<a"b></a>
+<x:></x:>
+<svg:rect></svg:rect>
+-- tree --
+<a> 0..9 open-end 5 end-tag 5..9
+  @"b 2..4
+"\n" 9..10
+<x:> 10..19 open-end 14 end-tag 14..19
+"\n" 19..20
+<svg:rect> 20..41 open-end 30 end-tag 30..41
+"\n" 41..42
+-- errors --
+2..3 unexpected-character-in-attribute-name "\""
+11..13 invalid-tag-name "x:"

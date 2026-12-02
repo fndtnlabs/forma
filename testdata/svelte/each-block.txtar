@@ -1,0 +1,38 @@
+{#each} with a context, an index and a key, an {:else} branch, and the forms without as.
+-- input --
+<ul>
+	{#each items as { id, name }, i (id)}
+		<li>{i}: {name}</li>
+	{:else}
+		<li>none</li>
+	{/each}
+</ul>
+{#each { length: 3 }}x{/each}
+{#each rows, i}{i}{/each}
+-- tree --
+<ul> 0..106 open-end 4 end-tag 101..106
+  "\n\t" 4..6
+  #each 6..100
+    :each 6..68 name 8..12 header 13..42 "items as { id, name }, i (id)" open-end 43
+      "\n\t\t" 43..46
+      <li> 46..66 open-end 50 end-tag 61..66
+        {} 50..53 code 51..52
+        ": " 53..55
+        {} 55..61 code 56..60
+      "\n\t" 66..68
+    :else 68..100 name 70..74 header 74..74 "" open-end 75 end-tag 93..100
+      "\n\t\t" 75..78
+      <li> 78..91 open-end 82 end-tag 86..91
+        "none" 82..86
+      "\n\t" 91..93
+  "\n" 100..101
+"\n" 106..107
+#each 107..136
+  :each 107..136 name 109..113 header 114..127 "{ length: 3 }" open-end 128 end-tag 129..136
+    "x" 128..129
+"\n" 136..137
+#each 137..162
+  :each 137..162 name 139..143 header 144..151 "rows, i" open-end 152 end-tag 155..162
+    {} 152..155 code 153..154
+"\n" 162..163
+-- errors --

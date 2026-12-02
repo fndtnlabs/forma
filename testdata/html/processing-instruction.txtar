@@ -1,0 +1,11 @@
+A processing instruction is a bogus comment that reports
+unexpected-question-mark-instead-of-tag-name.
+-- input --
+<?xml version="1.0"?><p>a</p>
+-- tree --
+<!--> 0..21
+<p> 21..29 open-end 24 end-tag 25..29
+  "a" 24..25
+"\n" 29..30
+-- errors --
+0..2 unexpected-question-mark-instead-of-tag-name "<?"

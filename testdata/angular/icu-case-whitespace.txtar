@@ -1,0 +1,11 @@
+An ICU case value is trimmed as JavaScript trims, so a vertical tab around it is not part of its name.
+-- input --
+{a, plural, =0 {x}}
+-- tree --
+#plural 0..21
+  :plural 0..21 name 4..10 header 1..2 "a" open-end 11 end-tag 20..21
+    #=0 13..20
+      :=0 13..20 name 13..15 header 15..15 "" open-end 18 end-tag 19..20
+        "x" 18..19
+"\n" 21..22
+-- errors --

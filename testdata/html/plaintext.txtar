@@ -1,0 +1,8 @@
+Correction: plaintext runs to the end of the source; </plaintext> is text.
+-- input --
+<plaintext><b>x</plaintext>
+-- tree --
+<plaintext> 0..28 open-end 11 plain-text
+  "<b>x</plaintext>\n" 11..28
+-- errors --
+0..11 missing-end-tag "<plaintext>"

@@ -1,0 +1,14 @@
+A component made of table rows is accepted: its rows are rendered inside a table.
+-- input --
+<tr><td>{a}</td></tr>
+<tr><td>{b}</td></tr>
+-- tree --
+<tr> 0..21 open-end 4 end-tag 16..21
+  <td> 4..16 open-end 8 end-tag 11..16
+    {} 8..11 code 9..10
+"\n" 21..22
+<tr> 22..43 open-end 26 end-tag 38..43
+  <td> 26..38 open-end 30 end-tag 33..38
+    {} 30..33 code 31..32
+"\n" 43..44
+-- errors --

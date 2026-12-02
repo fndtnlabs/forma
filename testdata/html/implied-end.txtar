@@ -1,0 +1,17 @@
+A start tag that a browser lets close the open element reports implied-end.
+-- input --
+<ul>
+  <li>One
+  <li>Two</li>
+</ul>
+-- tree --
+<ul> 0..35 open-end 4 end-tag 30..35
+  "\n  " 4..7
+  <li> 7..30 open-end 11
+    "One\n  " 11..17
+    <li> 17..29 open-end 21 end-tag 24..29
+      "Two" 21..24
+    "\n" 29..30
+"\n" 35..36
+-- errors --
+17..21 implied-end "<li>"

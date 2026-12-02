@@ -1,0 +1,23 @@
+A select holds any content, as in the current HTML standard; an option or optgroup closes an open one, and an input closes the select.
+-- input --
+<select><button><selectedcontent></selectedcontent></button><option><div>a</div><option>b<hr><optgroup><option>c</option></optgroup></select><select><input></select>
+-- tree --
+<select> 0..141 open-end 8 end-tag 132..141
+  <button> 8..60 open-end 16 end-tag 51..60
+    <selectedcontent> 16..51 open-end 33 end-tag 33..51
+  <option> 60..132 open-end 68
+    <div> 68..80 open-end 73 end-tag 74..80
+      "a" 73..74
+    <option> 80..132 open-end 88
+      "b" 88..89
+      <hr> 89..93 open-end 93 void
+      <optgroup> 93..132 open-end 103 end-tag 121..132
+        <option> 103..121 open-end 111 end-tag 112..121
+          "c" 111..112
+<select> 141..165 open-end 149 end-tag 156..165
+  <input> 149..156 open-end 156 void
+"\n" 165..166
+-- errors --
+80..88 implied-end "<option>"
+89..93 implied-end "<hr>"
+149..156 implied-end "<input>"

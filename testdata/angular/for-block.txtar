@@ -1,0 +1,35 @@
+A @for header names an item of an expression and a track expression, and may declare let
+variables; @empty follows its }.
+-- input --
+<ul>
+  @for (item of items; track item.id; let i = $index, odd = $odd) {
+    <li [class.odd]="odd">{{ i }}: {{ item.name }}</li>
+  } @empty {
+    <li>None</li>
+  }
+</ul>
+@for ((x of xs); track x) {}
+-- tree --
+<ul> 0..169 open-end 4 end-tag 164..169
+  "\n  " 4..7
+  #for 7..163
+    :for 7..132 name 8..11 header 13..69 "item of items; track item.id; let i = $index, odd = $odd" open-end 72 end-tag 131..132
+      "\n    " 72..77
+      <li> 77..128 open-end 99 end-tag 123..128
+        @[class.odd] 81..98 value 94..97 "odd"
+        {} 99..106 code 101..104
+        ": " 106..108
+        {} 108..123 code 110..121
+      "\n  " 128..131
+    " " 132..133
+    :empty 133..163 name 134..139 header 139..139 "" open-end 141 end-tag 162..163
+      "\n    " 141..146
+      <li> 146..159 open-end 150 end-tag 154..159
+        "None" 150..154
+      "\n  " 159..162
+  "\n" 163..164
+"\n" 169..170
+#for 170..198
+  :for 170..198 name 171..174 header 176..194 "(x of xs); track x" open-end 197 end-tag 197..198
+"\n" 198..199
+-- errors --

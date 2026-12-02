@@ -1,0 +1,10 @@
+An ICU message needs a comma after its switch value and after its type.
+-- input --
+<p>{count plural}</p>
+-- tree --
+<p> 0..22 open-end 3
+  # 3..22 void
+    : 3..22 name 22..22 header 4..21 "count plural}</p>" open-end 22
+-- errors --
+0..3 missing-end-tag "<p>"
+3..22 invalid-block-tag "{count plural}</p>\n"

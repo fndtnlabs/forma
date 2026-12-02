@@ -1,0 +1,47 @@
+Browser repairs apply to the document structure of an Astro page.
+-- input --
+---
+const fence = "---"; // ---
+---
+<style>p {}</style>
+<html><head><title>{fence}</title></head><body>
+  <div>{c ? <b>x</b> : <></>}{x++ < 3}</div>
+  <table><Card x={<div>y</div>} /><my-row>a</my-row></table>
+  <p a="1" a={2}></p>
+</body></html>
+-- tree --
+--- 0..35 code 3..32
+"\n" 35..36
+<style> 36..55 open-end 43 end-tag 47..55 raw-text
+  "p {}" 43..47
+"\n" 55..56
+<html> 56..246 open-end 62 end-tag 239..246
+  <head> 62..97 open-end 68 end-tag 90..97
+    <title> 68..90 open-end 75 end-tag 82..90
+      {} 75..82 code 76..81
+  <body> 97..239 open-end 103 end-tag 232..239
+    "\n  " 103..106
+    <div> 106..148 open-end 111 end-tag 142..148
+      {} 111..133 code 112..132 markup 116..124 markup 127..132
+        <b> 116..124 open-end 119 end-tag 120..124
+          "x" 119..120
+      {} 133..142 code 134..141
+    "\n  " 148..151
+    <table> 151..209 open-end 158 end-tag 201..209
+      <Card> 158..183 open-end 183 self-closing
+        @x 164..180
+          {} 166..180 code 167..179 sole markup 167..179
+            <div> 167..179 open-end 172 end-tag 173..179
+              "y" 172..173
+      <my-row> 183..201 open-end 191 end-tag 192..201
+        "a" 191..192
+    "\n  " 209..212
+    <p> 212..231 open-end 227 end-tag 227..231
+      @a 215..220 value 218..219 "1"
+      @a 221..226
+        {} 223..226 code 224..225
+    "\n" 231..232
+"\n" 246..247
+-- errors --
+183..191 foster-parented-content "<my-row>"
+221..226 duplicate-attribute "a={2}"

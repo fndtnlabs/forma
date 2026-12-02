@@ -1,0 +1,20 @@
+A frameset document: frame is void, noframes can follow the frameset inside html, and other content in or after the frameset is dropped by a browser.
+-- input --
+<!doctype html><html><head></head><frameset><frame><noframes>x</noframes>y<div></div></frameset><noframes></noframes>z</html>
+-- tree --
+<!doctype> 0..15
+<html> 15..125 open-end 21 end-tag 118..125
+  <head> 21..34 open-end 27 end-tag 27..34
+  <frameset> 34..96 open-end 44 end-tag 85..96
+    <frame> 44..51 open-end 51 void
+    <noframes> 51..73 open-end 61 end-tag 62..73 raw-text
+      "x" 61..62
+    "y" 73..74
+    <div> 74..85 open-end 79 end-tag 79..85
+  <noframes> 96..117 open-end 106 end-tag 106..117 raw-text
+  "z" 117..118
+"\n" 125..126
+-- errors --
+73..74 ignored-content "y"
+74..79 ignored-content "<div>"
+117..118 ignored-content "z"

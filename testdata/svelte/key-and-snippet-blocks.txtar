@@ -1,0 +1,33 @@
+{#key} and {#snippet} take no branches; {@render} renders a snippet.
+-- input --
+{#key id}
+	<div>{id}</div>
+{/key}
+{#snippet row(item, index)}
+	<td>{item}</td>
+{/snippet}
+{#snippet empty()}nothing{/snippet}
+{@render row(item, 0)}
+-- tree --
+#key 0..33
+  :key 0..33 name 2..5 header 6..8 "id" open-end 9 end-tag 27..33
+    "\n\t" 9..11
+    <div> 11..26 open-end 16 end-tag 20..26
+      {} 16..20 code 17..19
+    "\n" 26..27
+"\n" 33..34
+#snippet 34..89
+  :snippet 34..89 name 36..43 header 44..60 "row(item, index)" open-end 61 end-tag 79..89
+    "\n\t" 61..63
+    <td> 63..78 open-end 67 end-tag 73..78
+      {} 67..73 code 68..72
+    "\n" 78..79
+"\n" 89..90
+#snippet 90..125
+  :snippet 90..125 name 92..99 header 100..107 "empty()" open-end 108 end-tag 115..125
+    "nothing" 108..115
+"\n" 125..126
+#render 126..148 void
+  :render 126..148 name 128..134 header 135..147 "row(item, 0)" open-end 148
+"\n" 148..149
+-- errors --

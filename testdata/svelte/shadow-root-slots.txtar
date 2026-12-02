@@ -1,0 +1,50 @@
+Inside a template with shadowrootmode, below any regular element that has the attribute, a <slot>
+is a regular element: its placement, attribute names and self-closing are checked. Elsewhere
+it is Svelte's slot, which closes itself.
+-- input --
+<template shadowrootmode="open"><tr><slot></slot></tr></template>
+<template shadowrootmode="open"><slot 1a></slot></template>
+<div shadowrootmode="open"><slot/></div>
+<Card shadowrootmode="open"><slot/></Card>
+<slot/>
+<div {shadowrootmode}><slot 1a></slot></div>
+<slot><div shadowrootmode="open"><slot 1a></slot></div></slot>
+-- tree --
+<template> 0..65 open-end 32 end-tag 54..65
+  @shadowrootmode 10..31 value 26..30 "open"
+  <tr> 32..54 open-end 36 end-tag 49..54
+    <slot> 36..49 open-end 42 end-tag 42..49
+"\n" 65..66
+<template> 66..125 open-end 98 end-tag 114..125
+  @shadowrootmode 76..97 value 92..96 "open"
+  <slot> 98..114 open-end 107 end-tag 107..114
+    @1a 104..106
+"\n" 125..126
+<div> 126..166 open-end 153 end-tag 160..166
+  @shadowrootmode 131..152 value 147..151 "open"
+  <slot> 153..160 open-end 160 self-closing
+"\n" 166..167
+<Card> 167..209 open-end 195 end-tag 202..209
+  @shadowrootmode 173..194 value 189..193 "open"
+  <slot> 195..202 open-end 202 self-closing
+"\n" 209..210
+<slot> 210..217 open-end 217 self-closing
+"\n" 217..218
+<div> 218..262 open-end 240 end-tag 256..262
+  @ 223..239
+    {} 223..239 code 224..238
+  <slot> 240..256 open-end 249 end-tag 249..256
+    @1a 246..248
+"\n" 262..263
+<slot> 263..325 open-end 269 end-tag 318..325
+  <div> 269..318 open-end 296 end-tag 312..318
+    @shadowrootmode 274..295 value 290..294 "open"
+    <slot> 296..312 open-end 305 end-tag 305..312
+      @1a 302..304
+"\n" 325..326
+-- errors --
+36..42 misplaced-element "<slot>"
+104..106 invalid-attribute-name "1a"
+153..160 non-void-html-element-start-tag-with-trailing-solidus "<slot/>"
+246..248 invalid-attribute-name "1a"
+302..304 invalid-attribute-name "1a"

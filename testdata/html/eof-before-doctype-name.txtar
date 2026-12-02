@@ -1,0 +1,8 @@
+A doctype that the source ends inside after the space before its name reports eof-in-doctype
+only.
+-- input without newline --
+<!DOCTYPE	
+-- tree --
+<!doctype> 0..10
+-- errors --
+0..10 eof-in-doctype "<!DOCTYPE\t"

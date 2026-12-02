@@ -1,0 +1,13 @@
+@astrojs/compiler-rs 0.5.3 reads </ div> as the end tag of div, as JSX allows space after </, in template content and in markup nested in an expression, and </ > as the end of a fragment.
+-- input --
+<div>a</ div><p>{<i></
+ i>}</p>{<></ >}
+-- tree --
+<div> 0..13 open-end 5 end-tag 6..13
+  "a" 5..6
+<p> 13..31 open-end 16 end-tag 27..31
+  {} 16..27 code 17..26 sole markup 17..26
+    <i> 17..26 open-end 20 end-tag 20..26
+{} 31..39 code 32..38 markup 32..38
+"\n" 39..40
+-- errors --

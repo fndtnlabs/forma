@@ -1,0 +1,22 @@
+Line and block comments between attributes are kept in the element's Comments; end tags take none.
+-- input --
+<div // line comment
+	a="1" /* block */ b
+	/* last */>
+</div>
+<p></p // no>
+-- tree --
+<div> 0..61 open-end 54 end-tag 55..61
+  @a 22..27 value 25..26 "1"
+  @b 40..41
+  // 5..20
+  // 28..39
+  // 43..53
+  "\n" 54..55
+"\n" 61..62
+<p> 62..75 open-end 65 end-tag 65..75
+"\n" 75..76
+-- errors --
+69..70 unexpected-solidus-in-tag "/"
+70..71 unexpected-solidus-in-tag "/"
+72..75 end-tag-with-attributes "no>"

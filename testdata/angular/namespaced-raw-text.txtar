@@ -1,0 +1,15 @@
+Raw text ends at an end tag with the element's name without its namespace prefix, in any case,
+which closes the element as Angular's lexer closes it; so </style> closes <svg:style> and
+</svg:style> does not.
+-- input --
+<svg><svg:style>.a { fill: red }</style></svg>
+<svg:style>.b {}</svg:style>
+-- tree --
+<svg> 0..46 open-end 5 end-tag 40..46
+  <svg:style> 5..40 open-end 16 end-tag 32..40 raw-text
+    ".a { fill: red }" 16..32
+"\n" 46..47
+<svg:style> 47..76 open-end 58 raw-text
+  ".b {}</svg:style>\n" 58..76
+-- errors --
+47..58 missing-end-tag "<svg:style>"

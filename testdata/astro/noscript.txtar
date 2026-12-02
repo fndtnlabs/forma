@@ -1,0 +1,10 @@
+Markup in a noscript is accepted: a browser without scripts reads it as markup.
+-- input --
+<noscript><img src="/pixel.gif" alt="" /></noscript>
+-- tree --
+<noscript> 0..52 open-end 10 end-tag 41..52
+  <img> 10..41 open-end 41 self-closing void
+    @src 15..31 value 20..30 "/pixel.gif"
+    @alt 32..38 value 37..37 ""
+"\n" 52..53
+-- errors --

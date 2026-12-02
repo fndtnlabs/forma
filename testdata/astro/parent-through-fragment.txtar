@@ -1,0 +1,10 @@
+Markup nested in an expression inside a fragment inside an expression gets the element around them as its parent.
+-- input --
+<A>{ <>{<b/>}</> }</A>
+-- tree --
+<A> 0..22 open-end 3 end-tag 18..22
+  {} 3..18 code 4..17 markup 5..16
+    {} 7..13 code 8..12 sole markup 8..12
+      <b> 8..12 open-end 12 self-closing
+"\n" 22..23
+-- errors --

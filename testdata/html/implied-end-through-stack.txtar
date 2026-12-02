@@ -1,0 +1,40 @@
+A start tag closes an open li, dd, dt or table cell through the elements inside it, as a browser does; a special element such as section stops the search for an li, while div does not.
+-- input --
+<ul><li><span>a<li>b</li></ul><dl><dt><div>c<dd>d</dd></dl><table><tr><td><span>e<td>f</td><td><b>g<tr><td>h</td></tr></table><ul><li><section><li>i</li></section></li></ul>
+-- tree --
+<ul> 0..30 open-end 4 end-tag 25..30
+  <li> 4..25 open-end 8
+    <span> 8..25 open-end 14
+      "a" 14..15
+      <li> 15..25 open-end 19 end-tag 20..25
+        "b" 19..20
+<dl> 30..59 open-end 34 end-tag 54..59
+  <dt> 34..54 open-end 38
+    <div> 38..54 open-end 43
+      "c" 43..44
+      <dd> 44..54 open-end 48 end-tag 49..54
+        "d" 48..49
+<table> 59..126 open-end 66 end-tag 118..126
+  <tr> 66..118 open-end 70
+    <td> 70..118 open-end 74
+      <span> 74..118 open-end 80
+        "e" 80..81
+        <td> 81..91 open-end 85 end-tag 86..91
+          "f" 85..86
+        <td> 91..118 open-end 95
+          <b> 95..118 open-end 98
+            "g" 98..99
+            <tr> 99..118 open-end 103 end-tag 113..118
+              <td> 103..113 open-end 107 end-tag 108..113
+                "h" 107..108
+<ul> 126..173 open-end 130 end-tag 168..173
+  <li> 130..168 open-end 134 end-tag 163..168
+    <section> 134..163 open-end 143 end-tag 153..163
+      <li> 143..153 open-end 147 end-tag 148..153
+        "i" 147..148
+"\n" 173..174
+-- errors --
+15..19 implied-end "<li>"
+44..48 implied-end "<dd>"
+81..85 implied-end "<td>"
+99..103 implied-end "<tr>"

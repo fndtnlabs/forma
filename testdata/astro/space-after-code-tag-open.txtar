@@ -1,0 +1,20 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript read space after the < that starts markup in code, as JSX allows, so {< A/>}, {<
+A/>} and {< ></>} hold an element or a fragment. Inside markup the < keeps HTML's reading: in <p>< b/></p> and in template content, < b/> is text.
+-- input --
+{< A/>}{<
+A/>}{< ></>}{<p>< b/></p>}<p>< b/></p>
+-- tree --
+{} 0..7 code 1..6 sole markup 1..6
+  <A> 1..6 open-end 6 self-closing
+{} 7..14 code 8..13 sole markup 8..13
+  <A> 8..13 open-end 13 self-closing
+{} 14..22 code 15..21 markup 15..21
+{} 22..36 code 23..35 sole markup 23..35
+  <p> 23..35 open-end 26 end-tag 31..35
+    "< b/>" 26..31
+<p> 36..48 open-end 39 end-tag 44..48
+  "< b/>" 39..44
+"\n" 48..49
+-- errors --
+26..27 invalid-first-character-of-tag-name "<"
+39..40 invalid-first-character-of-tag-name "<"

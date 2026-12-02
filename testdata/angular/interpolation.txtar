@@ -1,0 +1,17 @@
+An interpolation skips quoted strings, template literals included, and // comments, which still
+end at }}; an escaped character does not end it.
+-- input --
+<p>{{ user.name }} {{ '}}' }} {{ `}}` }} {{ a // c }} {{ "\"}}" }}</p>
+-- tree --
+<p> 0..70 open-end 3 end-tag 66..70
+  {} 3..18 code 5..16
+  " " 18..19
+  {} 19..29 code 21..27
+  " " 29..30
+  {} 30..40 code 32..38
+  " " 40..41
+  {} 41..53 code 43..51
+  " " 53..54
+  {} 54..66 code 56..64
+"\n" 70..71
+-- errors --

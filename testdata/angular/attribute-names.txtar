@@ -1,0 +1,28 @@
+Binding names keep Angular's syntax: a name that starts with [ runs to its matching ], so
+Tailwind classes with /, quotes and = stay one name; other names end at a quote, = or <.
+-- input --
+<div [x]="a" (click)="go($event)" [(ngModel)]="m" *ngIf="c; else e" #ref @fade [@slide]="s"
+  [class.w-[50%]]="z" [class.data-[state=open]:bg-black/50]="o" [attr.aria-label]="l"
+  (keydown.enter)="k()" bind-x="y" on-y="z"></div>
+<ng-template let-item let-i="index"></ng-template>
+-- tree --
+<div> 0..228 open-end 222 end-tag 222..228
+  @[x] 5..12 value 10..11 "a"
+  @(click) 13..33 value 22..32 "go($event)"
+  @[(ngModel)] 34..49 value 47..48 "m"
+  @*ngIf 50..67 value 57..66 "c; else e"
+  @#ref 68..72
+  @@fade 73..78
+  @[@slide] 79..91 value 89..90 "s"
+  @[class.w-[50%]] 94..113 value 111..112 "z"
+  @[class.data-[state=open]:bg-black/50] 114..155 value 153..154 "o"
+  @[attr.aria-label] 156..177 value 175..176 "l"
+  @(keydown.enter) 180..201 value 197..200 "k()"
+  @bind-x 202..212 value 210..211 "y"
+  @on-y 213..221 value 219..220 "z"
+"\n" 228..229
+<ng-template> 229..279 open-end 265 end-tag 265..279
+  @let-item 242..250
+  @let-i 251..264 value 258..263 "index"
+"\n" 279..280
+-- errors --

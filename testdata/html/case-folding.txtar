@@ -1,0 +1,9 @@
+HTML folds element names to lower case.
+-- input --
+<DIV><svg><clippath></clippath></svg></DIV>
+-- tree --
+<div> 0..43 open-end 5 end-tag 37..43
+  <svg> 5..37 open-end 10 end-tag 31..37
+    <clipPath> 10..31 open-end 20 end-tag 20..31
+"\n" 43..44
+-- errors --

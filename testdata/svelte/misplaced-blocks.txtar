@@ -1,0 +1,57 @@
+Block tags where Svelte does not allow them: in attribute values, in a textarea, {@attach} in
+content and {@const} outside a block or component.
+-- input --
+<div title="{#if a}x{/if}" data-x="{@html y}"></div>
+<textarea>{#if a}{/if}</textarea>
+{@attach tooltip}
+<div>{@const x = 1}</div>
+<Card>{@const y = 2}</Card>
+<div slot="a">{@const z = 3}</div>
+<slot slot="b">{@const w = 4}</slot>
+<div title="{/x/.test(y)}"></div>
+-- tree --
+<div> 0..52 open-end 46 end-tag 46..52
+  @title 5..26 parts 12..25
+    {} 12..19 code 16..18
+    "x" 19..20
+    {} 20..25 code 24..24 empty
+  @data-x 27..45 parts 35..44
+    {} 35..44 code 41..43
+"\n" 52..53
+<textarea> 53..86 open-end 63 end-tag 75..86 escapable-raw-text
+  {} 63..70 code 67..69
+  {} 70..75 code 74..74 empty
+"\n" 86..87
+{} 87..104 code 95..103
+"\n" 104..105
+<div> 105..130 open-end 110 end-tag 124..130
+  #const 110..124 void
+    :const 110..124 name 112..117 header 118..123 "x = 1" open-end 124
+"\n" 130..131
+<Card> 131..158 open-end 137 end-tag 151..158
+  #const 137..151 void
+    :const 137..151 name 139..144 header 145..150 "y = 2" open-end 151
+"\n" 158..159
+<div> 159..193 open-end 173 end-tag 187..193
+  @slot 164..172 value 170..171 "a"
+  #const 173..187 void
+    :const 173..187 name 175..180 header 181..186 "z = 3" open-end 187
+"\n" 193..194
+<slot> 194..230 open-end 209 end-tag 223..230
+  @slot 200..208 value 206..207 "b"
+  #const 209..223 void
+    :const 209..223 name 211..216 header 217..222 "w = 4" open-end 223
+"\n" 230..231
+<div> 231..264 open-end 258 end-tag 258..264
+  @title 236..257 parts 243..256
+    {} 243..256 code 244..255
+"\n" 264..265
+-- errors --
+12..16 misplaced-block "{#if"
+20..24 misplaced-block "{/if"
+35..41 misplaced-block "{@html"
+63..67 misplaced-block "{#if"
+70..74 misplaced-block "{/if"
+87..95 misplaced-block "{@attach"
+110..124 misplaced-block "{@const x = 1}"
+209..223 misplaced-block "{@const w = 4}"

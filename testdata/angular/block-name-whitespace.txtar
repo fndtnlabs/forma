@@ -1,0 +1,28 @@
+Angular's block-name scan takes every Angular whitespace, vertical tab and no-break space included, between the words of @else if and @default never.
+-- input --
+@if (a) {x} @else if (b) {y}
+@if (a) {x} @elseif (b) {y}
+@switch (a) { @default never; }
+-- tree --
+#if 0..29
+  :if 0..11 name 1..3 header 5..6 "a" open-end 9 end-tag 10..11
+    "x" 9..10
+  " " 11..12
+  :else if 12..29 name 13..21 header 23..24 "b" open-end 27 end-tag 28..29
+    "y" 27..28
+"\n" 29..30
+#if 30..58
+  :if 30..41 name 31..33 header 35..36 "a" open-end 39 end-tag 40..41
+    "x" 39..40
+  " " 41..42
+  :else if 42..58 name 43..50 header 52..53 "b" open-end 56 end-tag 57..58
+    "y" 56..57
+"\n" 58..59
+#switch 59..91
+  :switch 59..91 name 60..66 header 68..69 "a" open-end 72 end-tag 90..91
+    " " 72..73
+    #default never 73..89 void
+      :default never 73..89 name 74..88 header 88..88 "" open-end 89
+    " " 89..90
+"\n" 91..92
+-- errors --

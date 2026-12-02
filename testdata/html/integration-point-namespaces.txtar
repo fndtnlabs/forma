@@ -1,0 +1,34 @@
+HTML integration points and MathML text integration points are matched in their namespace only:
+a MathML title, desc or foreignObject, an SVG mi or an SVG annotation-xml holds no HTML, so a
+div in them leaves foreign content.
+-- input --
+<math><title><div>a</div></title></math><math><desc><div>b</div></desc></math><math><foreignobject><div>c</div></foreignobject></math><svg><mi><div>d</div></mi></svg><svg><annotation-xml encoding="text/html"><div>e</div></annotation-xml></svg>
+-- tree --
+<math> 0..40 open-end 6 end-tag 33..40
+  <title> 6..33 open-end 13 end-tag 25..33
+    <div> 13..25 open-end 18 end-tag 19..25
+      "a" 18..19
+<math> 40..78 open-end 46 end-tag 71..78
+  <desc> 46..71 open-end 52 end-tag 64..71
+    <div> 52..64 open-end 57 end-tag 58..64
+      "b" 57..58
+<math> 78..134 open-end 84 end-tag 127..134
+  <foreignobject> 84..127 open-end 99 end-tag 111..127
+    <div> 99..111 open-end 104 end-tag 105..111
+      "c" 104..105
+<svg> 134..166 open-end 139 end-tag 160..166
+  <mi> 139..160 open-end 143 end-tag 155..160
+    <div> 143..155 open-end 148 end-tag 149..155
+      "d" 148..149
+<svg> 166..243 open-end 171 end-tag 237..243
+  <annotation-xml> 171..237 open-end 208 end-tag 220..237
+    @encoding 187..207 value 197..206 "text/html"
+    <div> 208..220 open-end 213 end-tag 214..220
+      "e" 213..214
+"\n" 243..244
+-- errors --
+13..18 implied-end "<div>"
+52..57 implied-end "<div>"
+99..104 implied-end "<div>"
+143..148 implied-end "<div>"
+208..213 implied-end "<div>"

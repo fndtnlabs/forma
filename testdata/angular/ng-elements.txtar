@@ -1,0 +1,19 @@
+<ng-template>, <ng-container> and <ng-content> are ordinary elements to the parser.
+-- input --
+<ng-template #tpl let-item>
+  <ng-container *ngTemplateOutlet="tpl; context: {$implicit: 1}"></ng-container>
+</ng-template>
+<ng-content select="[header]"></ng-content>
+-- tree --
+<ng-template> 0..123 open-end 27 end-tag 109..123
+  @#tpl 13..17
+  @let-item 18..26
+  "\n  " 27..30
+  <ng-container> 30..108 open-end 93 end-tag 93..108
+    @*ngTemplateOutlet 44..92 value 63..91 "tpl; context: {$implicit: 1}"
+  "\n" 108..109
+"\n" 123..124
+<ng-content> 124..167 open-end 154 end-tag 154..167
+  @select 136..153 value 144..152 "[header]"
+"\n" 167..168
+-- errors --

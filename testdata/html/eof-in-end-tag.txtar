@@ -1,0 +1,8 @@
+An end tag that the source ends inside reports eof-in-tag from its <.
+-- input --
+<p>a</p
+-- tree --
+<p> 0..8 open-end 3 end-tag 4..8
+  "a" 3..4
+-- errors --
+4..8 eof-in-tag "</p\n"

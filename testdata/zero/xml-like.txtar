@@ -1,0 +1,12 @@
+The zero Dialect: exact names, no void elements, self-closing anywhere.
+-- input --
+<Note a="1"><br/><br></br><Item></item></Item></Note>
+-- tree --
+<Note> 0..53 open-end 12 end-tag 46..53
+  @a 6..11 value 9..10 "1"
+  <br> 12..17 open-end 17 self-closing
+  <br> 17..26 open-end 21 end-tag 21..26
+  <Item> 26..46 open-end 32 end-tag 39..46
+"\n" 53..54
+-- errors --
+32..39 end-tag-without-open-element "</item>"

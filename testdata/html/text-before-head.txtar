@@ -1,0 +1,10 @@
+Text before the head starts the body, so a head after it is misplaced.
+-- input --
+<html>x<head></head></html>
+-- tree --
+<html> 0..27 open-end 6 end-tag 20..27
+  "x" 6..7
+  <head> 7..20 open-end 13 end-tag 13..20
+"\n" 27..28
+-- errors --
+7..13 misplaced-head-element "<head>"

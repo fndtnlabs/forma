@@ -1,0 +1,13 @@
+HTML treats the WHATWG void elements and the legacy ones as void.
+-- input --
+<br><wbr><div></div><param><keygen><basefont><bgsound>
+-- tree --
+<br> 0..4 open-end 4 void
+<wbr> 4..9 open-end 9 void
+<div> 9..20 open-end 14 end-tag 14..20
+<param> 20..27 open-end 27 void
+<keygen> 27..35 open-end 35 void
+<basefont> 35..45 open-end 45 void
+<bgsound> 45..54 open-end 54 void
+"\n" 54..55
+-- errors --

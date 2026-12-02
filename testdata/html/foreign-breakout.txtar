@@ -1,0 +1,19 @@
+An HTML element such as <p>, or <font> with color, face or size, closes the open SVG or MathML elements, as a browser does; <font> without them stays foreign.
+-- input --
+<svg><g><font>a</font><p>b</p></svg></g><math><font size=2>c</font></math>
+-- tree --
+<svg> 0..36 open-end 5 end-tag 30..36
+  <g> 5..30 open-end 8
+    <font> 8..22 open-end 14 end-tag 15..22
+      "a" 14..15
+    <p> 22..30 open-end 25 end-tag 26..30
+      "b" 25..26
+<math> 40..74 open-end 46 end-tag 67..74
+  <font> 46..67 open-end 59 end-tag 60..67
+    @size 52..58 value 57..58 "2"
+    "c" 59..60
+"\n" 74..75
+-- errors --
+22..25 implied-end "<p>"
+36..40 end-tag-without-open-element "</g>"
+46..59 implied-end "<font size=2>"

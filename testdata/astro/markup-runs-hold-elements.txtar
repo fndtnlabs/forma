@@ -1,0 +1,13 @@
+Expression.Markup lists only runs that build an element or a fragment: the stray end tag </c> and the less-than of < 3, which markup reading takes as text, are no runs.
+-- input without newline --
+{<b/></c>}{< 3}
+-- tree --
+{} 0..10 code 1..9 markup 1..5
+  <b> 1..5 open-end 5 self-closing
+{} 10..15 code 11..15
+  "< 3}" 11..15
+-- errors --
+5..9 end-tag-without-open-element "</c>"
+10..15 eof-in-expression "{< 3}"
+11..12 invalid-first-character-of-tag-name "<"
+14..15 unexpected-close-brace "}"

@@ -1,0 +1,17 @@
+Astro expressions are TypeScript, whose parser reads <…> after an operand as type arguments when what follows is (, a template, a line break, a binary operator or no start of an expression (canFollowTypeArgumentsInExpression): 0<0>/0 and a<b>/c/d divide, where comparisons would make the / start a regular expression. a<b> c and a < b && <i/> stay comparisons, and the markup after && is read as markup.
+-- input --
+<p>{0<0>/0}</p><p>{a<b>/c/d}</p><p>{f<T>(x)}</p><p>{a<b> c}</p><p>{a < b && <i/>}</p>
+-- tree --
+<p> 0..15 open-end 3 end-tag 11..15
+  {} 3..11 code 4..10
+<p> 15..32 open-end 18 end-tag 28..32
+  {} 18..28 code 19..27
+<p> 32..48 open-end 35 end-tag 44..48
+  {} 35..44 code 36..43
+<p> 48..63 open-end 51 end-tag 59..63
+  {} 51..59 code 52..58
+<p> 63..85 open-end 66 end-tag 81..85
+  {} 66..81 code 67..80 markup 76..80
+    <i> 76..80 open-end 80 self-closing
+"\n" 85..86
+-- errors --

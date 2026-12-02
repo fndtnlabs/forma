@@ -1,0 +1,11 @@
+A one-digit numeric reference without a semicolon is decoded: &#0 is U+FFFD and &#9 a tab.
+-- input --
+<p>a&#0b&#9c</p>
+-- tree --
+<p> 0..16 open-end 3 end-tag 12..16
+  "a�b\tc" 3..12
+"\n" 16..17
+-- errors --
+4..7 missing-semicolon-after-character-reference "&#0"
+4..7 null-character-reference "&#0"
+8..11 missing-semicolon-after-character-reference "&#9"

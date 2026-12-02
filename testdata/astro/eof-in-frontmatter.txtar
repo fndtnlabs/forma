@@ -1,0 +1,8 @@
+Frontmatter without its closing fence reports eof-in-frontmatter.
+-- input --
+---
+const a = 1;
+-- tree --
+--- 0..17 code 3..17
+-- errors --
+0..3 eof-in-frontmatter "---"

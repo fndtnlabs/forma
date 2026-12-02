@@ -1,0 +1,21 @@
+A browser drops a table part outside a table, a second body or html, and a frame outside a frameset.
+-- input --
+<!doctype html><body><div><td>a</td><tr></tr><body><html><frame></div></body>
+-- tree --
+<!doctype> 0..15
+<body> 15..77 open-end 21 end-tag 70..77
+  <div> 21..70 open-end 26 end-tag 64..70
+    <td> 26..36 open-end 30 end-tag 31..36
+      "a" 30..31
+    <tr> 36..45 open-end 40 end-tag 40..45
+    <body> 45..64 open-end 51
+      <html> 51..64 open-end 57
+        <frame> 57..64 open-end 64 void
+"\n" 77..78
+-- errors --
+26..30 ignored-content "<td>"
+36..40 ignored-content "<tr>"
+45..51 ignored-content "<body>"
+51..57 ignored-content "<html>"
+57..64 ignored-content "<frame>"
+64..70 misnested-end-tag "</div>"

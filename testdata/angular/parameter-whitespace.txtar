@@ -1,0 +1,20 @@
+Block parameters, a @let value and an ICU switch value and type are trimmed of Angular whitespace, vertical tab and no-break space included.
+-- input --
+@if (a) {x}
+@let a = 1;
+{ a, plural , =0 {x}}
+-- tree --
+#if 0..13
+  :if 0..13 name 1..3 header 6..7 "a" open-end 11 end-tag 12..13
+    "x" 11..12
+"\n" 13..14
+#let 14..27 void
+  :let 14..27 name 15..18 header 19..25 "a = \v1" open-end 27
+"\n" 27..28
+#plural 28..52
+  :plural 28..52 name 35..41 header 31..32 "a" open-end 44 end-tag 51..52
+    #=0 45..51
+      :=0 45..51 name 45..47 header 47..47 "" open-end 49 end-tag 50..51
+        "x" 49..50
+"\n" 52..53
+-- errors --

@@ -1,0 +1,51 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/Card.astro";
+import { getCollection } from "astro:content";
+
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+const featured = posts.filter((post) => post.data.featured).slice(0, 3);
+const { title = "Blog" } = Astro.props;
+---
+
+<Layout title={title} description={`${posts.length} posts about cooking`}>
+  <main>
+    <h1 class="title">{title}</h1>
+    <p>Notes from the kitchen &mdash; {posts.length} posts so far.</p>
+    {featured.length > 0 && (
+      <section class="featured">
+        <h2>Featured</h2>
+        <ul>
+          {featured.map((post) => (
+            <li>
+              <Card href={`/blog/${post.slug}/`} title={post.data.title} {...post.data.meta}>
+                <time datetime={post.data.date.toISOString()}>{post.data.date.toLocaleDateString()}</time>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <section>
+      <h2>All posts</h2>
+      <ol reversed>
+        {posts.map((post, index) => <li class:list={["post", { even: index % 2 === 0 }]}><a href={`/blog/${post.slug}/`}>{post.data.title}</a></li>)}
+      </ol>
+    </section>
+    <aside>
+      {posts.length < 5 ? <p>More soon.</p> : <p>See the <a href="/archive/">archive</a>.</p>}
+    </aside>
+  </main>
+</Layout>
+
+<style>
+  .featured ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .title { font-size: clamp(2rem, 5vw, 3rem); }
+</style>
+
+<script>
+  const links = document.querySelectorAll("a[href^='/blog/']");
+  links.forEach((link) => link.addEventListener("mouseenter", () => fetch(link.href), { once: true }));
+</script>

@@ -1,0 +1,30 @@
+Script and style hold raw text; textarea and title hold text with interpolations, which a
+< does not cut short; an svg:title holds markup.
+-- input --
+<script>if (a < b && "}") {}</script>
+<style>a { color: red }</style>
+<textarea>{{ a<b }} <b>not a tag</b></textarea>
+<title>{{ title }}</title>
+<svg><svg:title><b>t</b></svg:title><title>x</title></svg>
+-- tree --
+<script> 0..37 open-end 8 end-tag 28..37 raw-text
+  "if (a < b && \"}\") {}" 8..28
+"\n" 37..38
+<style> 38..69 open-end 45 end-tag 61..69 raw-text
+  "a { color: red }" 45..61
+"\n" 69..70
+<textarea> 70..117 open-end 80 end-tag 106..117 escapable-raw-text
+  {} 80..89 code 82..87
+  " <b>not a tag</b>" 89..106
+"\n" 117..118
+<title> 118..144 open-end 125 end-tag 136..144 escapable-raw-text
+  {} 125..136 code 127..134
+"\n" 144..145
+<svg> 145..203 open-end 150 end-tag 197..203
+  <svg:title> 150..181 open-end 161 end-tag 169..181
+    <b> 161..169 open-end 164 end-tag 165..169
+      "t" 164..165
+  <title> 181..197 open-end 188 end-tag 189..197 escapable-raw-text
+    "x" 188..189
+"\n" 203..204
+-- errors --

@@ -1,0 +1,18 @@
+Root blocks other than an HTML template are opaque: their content is not parsed.
+-- input --
+<template lang="pug">div</template>
+
+<docs><b></docs>
+
+<script setup lang="ts">a < b</script>
+-- tree --
+<template> 0..35 open-end 21 end-tag 24..35 opaque
+  @lang 10..20 value 16..19 "pug"
+"\n\n" 35..37
+<docs> 37..53 open-end 43 end-tag 46..53 opaque
+"\n\n" 53..55
+<script> 55..93 open-end 79 end-tag 84..93 opaque
+  @setup 63..68
+  @lang 69..78 value 75..77 "ts"
+"\n" 93..94
+-- errors --

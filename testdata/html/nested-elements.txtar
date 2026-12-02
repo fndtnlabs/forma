@@ -1,0 +1,18 @@
+Nested a, form, button and heading elements, which a browser closes, are reported.
+-- input --
+<h1><span><h1>x</h1></span></h1>
+<a href="/"><a href="/b">x</a></a>
+-- tree --
+<h1> 0..32 open-end 4 end-tag 27..32
+  <span> 4..27 open-end 10 end-tag 20..27
+    <h1> 10..20 open-end 14 end-tag 15..20
+      "x" 14..15
+"\n" 32..33
+<a> 33..67 open-end 45 end-tag 63..67
+  @href 36..44 value 42..43 "/"
+  <a> 45..63 open-end 58 end-tag 59..63
+    @href 48..57 value 54..56 "/b"
+    "x" 58..59
+"\n" 67..68
+-- errors --
+45..58 nested-element "<a href=\"/b\">"

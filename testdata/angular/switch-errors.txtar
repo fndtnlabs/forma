@@ -1,0 +1,77 @@
+@switch holds only @case, @default, spaces and comments; @case and @default belong directly in a
+@switch; there is one @default, @default never comes last, takes no body and follows no
+bodiless @case.
+-- input --
+@switch (x) {
+  text
+  <b>bold</b>
+  @if (a) {a}
+  @default {d}
+  @default {e}
+}
+@case (1) {outside}
+@switch (y) { @case (1) @default never; }
+@switch (z) { @default never; @case (2) {two} }
+@switch (w) { @default never {body} }
+-- tree --
+#switch 0..80
+  :switch 0..80 name 1..7 header 9..10 "x" open-end 13 end-tag 79..80
+    "\n  text\n  " 13..23
+    <b> 23..34 open-end 26 end-tag 30..34
+      "bold" 26..30
+    "\n  " 34..37
+    #if 37..48
+      :if 37..48 name 38..40 header 42..43 "a" open-end 46 end-tag 47..48
+        "a" 46..47
+    "\n  " 48..51
+    #default 51..63
+      :default 51..63 name 52..59 header 59..59 "" open-end 61 end-tag 62..63
+        "d" 61..62
+    "\n  " 63..66
+    #default 66..78
+      :default 66..78 name 67..74 header 74..74 "" open-end 76 end-tag 77..78
+        "e" 76..77
+    "\n" 78..79
+"\n" 80..81
+#case 81..100
+  :case 81..100 name 82..86 header 88..89 "1" open-end 92 end-tag 99..100
+    "outside" 92..99
+"\n" 100..101
+#switch 101..142
+  :switch 101..142 name 102..108 header 110..111 "y" open-end 114 end-tag 141..142
+    " " 114..115
+    #case 115..124 void
+      :case 115..124 name 116..120 header 122..123 "1" open-end 124
+    " " 124..125
+    #default never 125..140 void
+      :default never 125..140 name 126..139 header 139..139 "" open-end 140
+    " " 140..141
+"\n" 142..143
+#switch 143..190
+  :switch 143..190 name 144..150 header 152..153 "z" open-end 156 end-tag 189..190
+    " " 156..157
+    #default never 157..172 void
+      :default never 157..172 name 158..171 header 171..171 "" open-end 172
+    " " 172..173
+    #case 173..188
+      :case 173..188 name 174..178 header 180..181 "2" open-end 184 end-tag 187..188
+        "two" 184..187
+    " " 188..189
+"\n" 190..191
+#switch 191..228
+  :switch 191..228 name 192..198 header 200..201 "w" open-end 204 end-tag 227..228
+    " " 204..205
+    #default never 205..226
+      :default never 205..226 name 206..219 header 219..219 "" open-end 221 end-tag 225..226
+        "body" 221..225
+    " " 226..227
+"\n" 228..229
+-- errors --
+13..23 unexpected-content "\n  text\n  "
+23..26 unexpected-content "<b>"
+37..46 unexpected-content "@if (a) {"
+66..76 duplicate-branch "@default {"
+81..92 misplaced-block "@case (1) {"
+125..140 invalid-block-tag "@default never;"
+173..184 duplicate-branch "@case (2) {"
+205..221 invalid-block-tag "@default never {"

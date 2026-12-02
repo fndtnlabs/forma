@@ -1,0 +1,45 @@
+An ICU message is a Block named by its type whose Header is its switch value; each case is a
+Block named by its value. Cases hold markup, interpolations and nested messages.
+-- input --
+<span i18n>Updated {minutes, plural,
+  =0 {just now}
+  =1 {one minute ago}
+  other {{{minutes}} minutes ago by {gender, select, male {him} female {her} other {them}}}
+}</span>
+<p>{a, select, x} y {z}}</p>
+-- tree --
+<span> 0..175 open-end 11 end-tag 168..175
+  @i18n 6..10
+  "Updated " 11..19
+  #plural 19..168
+    :plural 19..168 name 29..35 header 20..27 "minutes" open-end 36 end-tag 167..168
+      #=0 39..52
+        :=0 39..52 name 39..41 header 41..41 "" open-end 43 end-tag 51..52
+          "just now" 43..51
+      #=1 55..74
+        :=1 55..74 name 55..57 header 57..57 "" open-end 59 end-tag 73..74
+          "one minute ago" 59..73
+      #other 77..166
+        :other 77..166 name 77..82 header 82..82 "" open-end 84 end-tag 165..166
+          {} 84..95 code 86..93
+          " minutes ago by " 95..111
+          #select 111..165
+            :select 111..165 name 120..126 header 112..118 "gender" open-end 127 end-tag 164..165
+              #male 128..138
+                :male 128..138 name 128..132 header 132..132 "" open-end 134 end-tag 137..138
+                  "him" 134..137
+              #female 139..151
+                :female 139..151 name 139..145 header 145..145 "" open-end 147 end-tag 150..151
+                  "her" 147..150
+              #other 152..164
+                :other 152..164 name 152..157 header 157..157 "" open-end 159 end-tag 163..164
+                  "them" 159..163
+"\n" 175..176
+<p> 176..204 open-end 179 end-tag 200..204
+  #select 179..200
+    :select 179..200 name 183..189 header 180..181 "a" open-end 190 end-tag 199..200
+      #x} y 191..199
+        :x} y 191..199 name 191..195 header 195..195 "" open-end 197 end-tag 198..199
+          "z" 197..198
+"\n" 204..205
+-- errors --

@@ -1,0 +1,150 @@
+# Each line is a tokenizer test this package does not pass, as <file>#<index> <state> <tokens|errors> <reason>.
+# "tokens" is a token stream that differs; "errors" is a set of error codes that differs from the one the test expects.
+# Two gaps are recognized from each test case and never listed: doctype public and system identifiers are not tokenized, and input stream errors for control characters, noncharacters and surrogates are not reported.
+contentModelFlags.test#4 RAWTEXT tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+contentModelFlags.test#4 RCDATA tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+contentModelFlags.test#6 RAWTEXT tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+contentModelFlags.test#6 RCDATA tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+domjs.test#0 PLAINTEXT tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#0 RAWTEXT tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#0 RCDATA tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#0 Scriptdata tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#2 Scriptdata tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#3 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#3 Scriptdata tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+domjs.test#4 Scriptdata errors eof-in-script-html-comment-like-text is not reported
+domjs.test#5 Scriptdata errors eof-in-script-html-comment-like-text is not reported
+domjs.test#6 Scriptdata errors eof-in-script-html-comment-like-text is not reported
+domjs.test#7 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment; eof-in-script-html-comment-like-text is not reported
+domjs.test#8 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment; eof-in-script-html-comment-like-text is not reported
+domjs.test#9 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment; eof-in-script-html-comment-like-text is not reported
+domjs.test#14 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#14 Scriptdata tokens script data double escaping is not modeled: the first </script> ends the script
+domjs.test#15 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#15 Scriptdata tokens script data double escaping is not modeled: the first </script> ends the script
+domjs.test#16 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#19 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#20 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+domjs.test#30 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test1.test#41 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+test1.test#42 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+test1.test#43 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+test1.test#44 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+test1.test#45 Scriptdata errors stricter: <!--<script in script data is reported as script-in-script-comment
+test2.test#31 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test2.test#31 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test2.test#32 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test2.test#32 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test2.test#33 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test2.test#33 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#76 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#82 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#89 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#95 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#107 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#167 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#179 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#281 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#290 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#320 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#727 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1119 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1125 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1158 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1158 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1159 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1159 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1160 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1160 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1161 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1161 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1162 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1162 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1163 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1163 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1164 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1164 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1165 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1165 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1166 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1166 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1167 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1167 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1168 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1168 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1169 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1169 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1170 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1170 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1171 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1171 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1172 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1172 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1173 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1173 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1174 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1174 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1175 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1175 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1176 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1176 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1177 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1177 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1178 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1178 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1179 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1179 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1180 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1180 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1181 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1181 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1182 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1182 Data tokens a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1183 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1183 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1184 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1185 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1186 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1187 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1188 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1189 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1189 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1190 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1191 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1192 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1193 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1194 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1195 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1196 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1197 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1198 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1199 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1200 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1201 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1202 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1203 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1204 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1205 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1206 Data errors a processing instruction is a bogus comment, reported as unexpected-question-mark-instead-of-tag-name
+test3.test#1215 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1224 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1257 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1266 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1318 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1329 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1366 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1377 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1451 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test3.test#1520 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test4.test#24 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#25 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#58 Data tokens U+0000 is kept instead of replaced by U+FFFD; unexpected-null-character is reported
+test4.test#76 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#77 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#78 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#79 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#80 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#81 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#82 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#83 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped
+test4.test#84 Data tokens a tag the source ends inside is kept as a token, with eof-in-tag, instead of dropped

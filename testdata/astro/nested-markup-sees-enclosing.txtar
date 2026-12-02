@@ -1,0 +1,25 @@
+Markup nested in an expression is checked against the elements around the expression, as a browser reads Astro's output.
+-- input --
+<p>{c && <div/>}</p><ul><li>{x && <li>y</li>}</li></ul><table>{rows.map((r) => <tr><td>{r}</td></tr>)}</table><svg>{c && <p/>}</svg>
+-- tree --
+<p> 0..20 open-end 3 end-tag 16..20
+  {} 3..16 code 4..15 markup 9..15
+    <div> 9..15 open-end 15 self-closing
+<ul> 20..55 open-end 24 end-tag 50..55
+  <li> 24..50 open-end 28 end-tag 45..50
+    {} 28..45 code 29..44 markup 34..44
+      <li> 34..44 open-end 38 end-tag 39..44
+        "y" 38..39
+<table> 55..110 open-end 62 end-tag 102..110
+  {} 62..102 code 63..101 markup 79..100
+    <tr> 79..100 open-end 83 end-tag 95..100
+      <td> 83..95 open-end 87 end-tag 90..95
+        {} 87..90 code 88..89
+<svg> 110..132 open-end 115 end-tag 126..132
+  {} 115..126 code 116..125 markup 121..125
+    <p> 121..125 open-end 125 self-closing
+"\n" 132..133
+-- errors --
+9..15 implied-paragraph-end "<div/>"
+34..38 implied-end "<li>"
+121..125 implied-end "<p/>"

@@ -1,0 +1,15 @@
+A CDATA section is read wherever the current element is an SVG or MathML one, also at an HTML integration point such as desc, as the standard says; inside an HTML element it is a bogus comment.
+-- input --
+<svg><![CDATA[a<b]]><desc><![CDATA[c]]><b><![CDATA[d]]></b></desc></svg><![CDATA[e]]>
+-- tree --
+<svg> 0..72 open-end 5 end-tag 66..72
+  "a<b" 5..20
+  <desc> 20..66 open-end 26 end-tag 59..66
+    "c" 26..39
+    <b> 39..59 open-end 42 end-tag 55..59
+      <!--> 42..55
+<!--> 72..85
+"\n" 85..86
+-- errors --
+42..51 cdata-in-html-content "<![CDATA["
+72..81 cdata-in-html-content "<![CDATA["

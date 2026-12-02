@@ -1,0 +1,10 @@
+A div inside a button does not close the p around the button: a p closes only when it is in
+button scope, and the button is that scope's boundary.
+-- input --
+<p><button><div></div></button></p>
+-- tree --
+<p> 0..35 open-end 3 end-tag 31..35
+  <button> 3..31 open-end 11 end-tag 22..31
+    <div> 11..22 open-end 16 end-tag 16..22
+"\n" 35..36
+-- errors --

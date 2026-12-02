@@ -1,0 +1,64 @@
+ngNonBindable changes how Angular binds content, not how it reads it: blocks and interpolations
+inside are read as elsewhere, branches follow their block as elsewhere, and only the checks past
+the lexer are skipped, such as a repeated @else; interpolations are the ones the lexer finds,
+not those written with references.
+-- input --
+<div ngNonBindable>
+  {{ shown as is }}
+  @iffy {x}
+  @else {y}
+  @switch (z) {text}
+</div>
+<div ngNonBindable>a } b</div>
+<div ngNonBindable>@if (a) {x} <!-- c --> @else {y}</div>
+<div ngNonBindable>@if (a) {x} @else {y} @else {z} &#123;&#123; a &#125;&#125;</div>
+-- tree --
+<div> 0..91 open-end 19 end-tag 85..91
+  @ngNonBindable 5..18
+  "\n  " 19..22
+  {} 22..39 code 24..37
+  "\n  " 39..42
+  #iffy 42..51
+    :iffy 42..51 name 43..47 header 47..47 "" open-end 49 end-tag 50..51
+      "x" 49..50
+  "\n  " 51..54
+  #else 54..63
+    :else 54..63 name 55..59 header 59..59 "" open-end 61 end-tag 62..63
+      "y" 61..62
+  "\n  " 63..66
+  #switch 66..84
+    :switch 66..84 name 67..73 header 75..76 "z" open-end 79 end-tag 83..84
+      "text" 79..83
+  "\n" 84..85
+"\n" 91..92
+<div> 92..122 open-end 111 end-tag 116..122
+  @ngNonBindable 97..110
+  "a " 111..113
+  " b" 114..116
+"\n" 122..123
+<div> 123..180 open-end 142 end-tag 174..180
+  @ngNonBindable 128..141
+  #if 142..174
+    :if 142..153 name 143..145 header 147..148 "a" open-end 151 end-tag 152..153
+      "x" 151..152
+    " " 153..154
+    <!--> 154..164
+    " " 164..165
+    :else 165..174 name 166..170 header 170..170 "" open-end 172 end-tag 173..174
+      "y" 172..173
+"\n" 180..181
+<div> 181..265 open-end 200 end-tag 259..265
+  @ngNonBindable 186..199
+  #if 200..231
+    :if 200..211 name 201..203 header 205..206 "a" open-end 209 end-tag 210..211
+      "x" 209..210
+    " " 211..212
+    :else 212..221 name 213..217 header 217..217 "" open-end 219 end-tag 220..221
+      "y" 219..220
+    " " 221..222
+    :else 222..231 name 223..227 header 227..227 "" open-end 229 end-tag 230..231
+      "z" 229..230
+  " {{ a }}" 231..259
+"\n" 265..266
+-- errors --
+113..114 end-tag-without-open-block "}"

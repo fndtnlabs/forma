@@ -1,0 +1,54 @@
+Branch tags outside a block that takes them, inside an element inside the block, written twice,
+or after the branch that must come last.
+-- input --
+{:else}
+{#key k}{:else}{/key}
+{#if a}<div>{:else}</div>{/if}
+{#if a}{:else}{:else if b}{:else}{/if}
+{#each xs as x}{:else}{:else}{/each}
+{#await p}{:then}{:then}{:catch e}{/await}
+{#await p then v}{:then w}{/await}
+{#if a}{:then}{/if}
+-- tree --
+"\n" 7..8
+#key 8..29
+  :key 8..29 name 10..13 header 14..15 "k" open-end 16 end-tag 23..29
+"\n" 29..30
+#if 30..60
+  :if 30..60 name 32..34 header 35..36 "a" open-end 37 end-tag 55..60
+    <div> 37..55 open-end 42 end-tag 49..55
+"\n" 60..61
+#if 61..99
+  :if 61..68 name 63..65 header 66..67 "a" open-end 68
+  :else 68..75 name 70..74 header 74..74 "" open-end 75
+  :else if 75..87 name 77..84 header 85..86 "b" open-end 87
+  :else 87..99 name 89..93 header 93..93 "" open-end 94 end-tag 94..99
+"\n" 99..100
+#each 100..136
+  :each 100..115 name 102..106 header 107..114 "xs as x" open-end 115
+  :else 115..122 name 117..121 header 121..121 "" open-end 122
+  :else 122..136 name 124..128 header 128..128 "" open-end 129 end-tag 129..136
+"\n" 136..137
+#await 137..179
+  :await 137..147 name 139..144 header 145..146 "p" open-end 147
+  :then 147..154 name 149..153 header 153..153 "" open-end 154
+  :then 154..161 name 156..160 header 160..160 "" open-end 161
+  :catch 161..179 name 163..168 header 169..170 "e" open-end 171 end-tag 171..179
+"\n" 179..180
+#await 180..214
+  :await 180..197 name 182..187 header 188..196 "p then v" open-end 197
+  :then 197..214 name 199..203 header 204..205 "w" open-end 206 end-tag 206..214
+"\n" 214..215
+#if 215..234
+  :if 215..234 name 217..219 header 220..221 "a" open-end 222 end-tag 229..234
+"\n" 234..235
+-- errors --
+0..7 misplaced-branch "{:else}"
+16..23 misplaced-branch "{:else}"
+42..49 misplaced-branch "{:else}"
+75..87 duplicate-branch "{:else if b}"
+87..94 duplicate-branch "{:else}"
+122..129 duplicate-branch "{:else}"
+154..161 duplicate-branch "{:then}"
+197..206 duplicate-branch "{:then w}"
+222..229 misplaced-branch "{:then}"

@@ -1,0 +1,7 @@
+A doctype that the source ends inside before its name reports eof-in-doctype only.
+-- input without newline --
+<!DOCTYPE
+-- tree --
+<!doctype> 0..9
+-- errors --
+0..9 eof-in-doctype "<!DOCTYPE"

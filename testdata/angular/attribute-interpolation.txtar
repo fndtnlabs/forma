@@ -1,0 +1,21 @@
+An attribute value that interpolates holds Parts. Inside the value an interpolation runs to
+its }} even past a <, as the compiler splits the value again; the value ends at its quote, and an
+interpolation that it cuts short is text and an error.
+-- input --
+<img alt="Photo of {{ user.name }}" title="{{ a<b }}" src={{url}}>
+<a title="{{ open"></a>
+-- tree --
+<img> 0..66 open-end 66 void
+  @alt 5..35 parts 10..34
+    "Photo of " 10..19
+    {} 19..34 code 21..32
+  @title 36..53 parts 43..52
+    {} 43..52 code 45..50
+  @src 54..65 parts 58..65
+    {} 58..65 code 60..63
+"\n" 66..67
+<a> 67..90 open-end 86 end-tag 86..90
+  @title 70..85 value 77..84 "{{ open"
+"\n" 90..91
+-- errors --
+77..84 missing-interpolation-end "{{ open"

@@ -1,0 +1,23 @@
+Blocks closed by the end of the source, and block end tags that close no open block or close
+a block of another kind.
+-- input --
+{/if}
+{#if a}{/each}
+{#each items as item}
+	<p>{item}</p>
+-- tree --
+"\n" 5..6
+#if 6..58
+  :if 6..58 name 8..10 header 11..12 "a" open-end 13
+    "\n" 20..21
+    #each 21..58
+      :each 21..58 name 23..27 header 28..41 "items as item" open-end 42
+        "\n\t" 42..44
+        <p> 44..57 open-end 47 end-tag 53..57
+          {} 47..53 code 48..52
+        "\n" 57..58
+-- errors --
+0..5 end-tag-without-open-block "{/if}"
+6..13 missing-end-tag "{#if a}"
+13..20 end-tag-without-open-block "{/each}"
+21..42 missing-end-tag "{#each items as item}"

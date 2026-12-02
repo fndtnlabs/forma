@@ -1,0 +1,43 @@
+Void elements, elements named as SVG or MathML elements, after any namespace prefix, components,
+<slot> and <svelte:…> elements close themselves; other elements report it, as Svelte warns.
+-- input --
+<input />
+<enhanced:img src="a.png" />
+<path d="M0" />
+<svg><g /><foo /></svg>
+<Icon />
+<slot />
+<svelte:self />
+<div />
+<my-element />
+<textarea />
+-- tree --
+<input> 0..9 open-end 9 self-closing void
+"\n" 9..10
+<enhanced:img> 10..38 open-end 38 self-closing
+  @src 24..35 value 29..34 "a.png"
+"\n" 38..39
+<path> 39..54 open-end 54 self-closing
+  @d 45..51 value 48..50 "M0"
+"\n" 54..55
+<svg> 55..78 open-end 60 end-tag 72..78
+  <g> 60..65 open-end 65 self-closing
+  <foo> 65..72 open-end 72 self-closing
+"\n" 78..79
+<Icon> 79..87 open-end 87 self-closing
+"\n" 87..88
+<slot> 88..96 open-end 96 self-closing
+"\n" 96..97
+<svelte:self> 97..112 open-end 112 self-closing
+"\n" 112..113
+<div> 113..120 open-end 120 self-closing
+"\n" 120..121
+<my-element> 121..135 open-end 135 self-closing
+"\n" 135..136
+<textarea> 136..148 open-end 148 self-closing escapable-raw-text
+"\n" 148..149
+-- errors --
+65..72 non-void-html-element-start-tag-with-trailing-solidus "<foo />"
+113..120 non-void-html-element-start-tag-with-trailing-solidus "<div />"
+121..135 non-void-html-element-start-tag-with-trailing-solidus "<my-element />"
+136..148 non-void-html-element-start-tag-with-trailing-solidus "<textarea />"

@@ -1,0 +1,46 @@
+Svelte separates the parts of tags, block tags and attributes with JavaScript's whitespace,
+which includes U+00A0 and the vertical tab. A space before the sigil of {@html} is still an
+error, as in runes mode.
+-- input --
+{#if a}x{/if }
+{#ifa}x{ :else if b}y{ :else }z{ /if}
+{#each xs as x, i}{x}{/each}
+{#if a}{@const b = 1}{/if}
+<div {@attach a} { @attach b} { c }></div>
+{ @html a}
+-- tree --
+#if 0..16
+  :if 0..16 name 2..4 header 6..7 "a" open-end 8 end-tag 9..16
+    "x" 8..9
+"\n" 16..17
+#if 17..61
+  :if 17..25 name 19..21 header 22..23 "a" open-end 24
+    "x" 24..25
+  :else if 25..42 name 29..37 header 39..40 "b" open-end 41
+    "y" 41..42
+  :else 42..61 name 46..50 header 50..50 "" open-end 53 end-tag 54..61
+    "z" 53..54
+"\n" 61..62
+#each 62..94
+  :each 62..94 name 64..68 header 70..83 "xs\u00a0as\u00a0x,\u00a0i" open-end 84 end-tag 87..94
+    {} 84..87 code 85..86
+"\n" 94..95
+#if 95..124
+  :if 95..124 name 97..99 header 100..101 "a" open-end 102 end-tag 119..124
+    #const 102..119 void
+      :const 102..119 name 104..109 header 111..118 "b\u00a0=\u00a01" open-end 119
+"\n" 124..125
+<div> 125..171 open-end 165 end-tag 165..171
+  @@attach 130..142
+    {} 130..142 code 138..141
+  @@attach 143..156
+    {} 143..156 code 153..155
+  @ 157..164
+    {} 157..164 code 158..163
+"\n" 171..172
+#html 172..183 void
+  :html 172..183 name 176..180 header 181..182 "a" open-end 183
+"\n" 183..184
+-- errors --
+25..29 invalid-block-tag "{\u00a0:"
+172..176 invalid-block-tag "{\u00a0@"

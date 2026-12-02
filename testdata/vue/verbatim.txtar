@@ -1,0 +1,16 @@
+Inside v-pre, elements are kept and no interpolation or directive is read.
+-- input --
+<template>
+  <div v-pre><p v-:x="b">{{ a</p></div>
+</template>
+-- tree --
+<template> 0..62 open-end 10 end-tag 51..62
+  "\n  " 10..13
+  <div> 13..50 open-end 24 end-tag 44..50
+    @v-pre 18..23
+    <p> 24..44 open-end 36 end-tag 40..44
+      @v-:x 27..35 value 33..34 "b"
+      "{{ a" 36..40
+  "\n" 50..51
+"\n" 62..63
+-- errors --

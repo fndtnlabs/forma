@@ -1,0 +1,9 @@
+A / at the end of a start tag that the source ends inside reports eof-in-tag, not
+unexpected-solidus-in-tag.
+-- input without newline --
+<a /
+-- tree --
+<a> 0..4 open-end 4
+-- errors --
+0..4 eof-in-tag "<a /"
+0..4 missing-end-tag "<a /"

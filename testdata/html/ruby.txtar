@@ -1,0 +1,22 @@
+rb, rt, rtc and rp close each other only inside a ruby.
+-- input --
+<ruby>a<rb>b<rt>c<rtc>d<rp>e</rp></rtc></ruby><rt>f<rp>g</rp></rt>
+-- tree --
+<ruby> 0..46 open-end 6 end-tag 39..46
+  "a" 6..7
+  <rb> 7..39 open-end 11
+    "b" 11..12
+    <rt> 12..39 open-end 16
+      "c" 16..17
+      <rtc> 17..39 open-end 22 end-tag 33..39
+        "d" 22..23
+        <rp> 23..33 open-end 27 end-tag 28..33
+          "e" 27..28
+<rt> 46..66 open-end 50 end-tag 61..66
+  "f" 50..51
+  <rp> 51..61 open-end 55 end-tag 56..61
+    "g" 55..56
+"\n" 66..67
+-- errors --
+12..16 implied-end "<rt>"
+17..22 implied-end "<rtc>"

@@ -1,0 +1,10 @@
+A component's rendered output is unknown, so no browser repair is checked inside it.
+-- input --
+<Layout><head><title>a</title></head></Layout>
+-- tree --
+<Layout> 0..46 open-end 8 end-tag 37..46
+  <head> 8..37 open-end 14 end-tag 30..37
+    <title> 14..30 open-end 21 end-tag 22..30
+      "a" 21..22
+"\n" 46..47
+-- errors --

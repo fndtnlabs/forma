@@ -1,0 +1,15 @@
+A { that starts no interpolation starts an ICU message, and a } closes a block, so braces are
+written as entities.
+-- input --
+<code>&#123; json: true &#125;</code>
+<code>{ "json": true }</code>
+-- tree --
+<code> 0..37 open-end 6 end-tag 30..37
+  "{ json: true }" 6..30
+"\n" 37..38
+<code> 38..68 open-end 44
+  # 44..68 void
+    : 44..68 name 68..68 header 46..67 "\"json\": true }</code>" open-end 68
+-- errors --
+38..44 missing-end-tag "<code>"
+44..68 invalid-block-tag "{ \"json\": true }</code>\n"

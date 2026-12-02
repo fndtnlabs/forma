@@ -1,0 +1,23 @@
+An interpolation ends early at a tag start, and Angular keeps the cut text as literal text, as
+the tree does; without its }} it is an error, missing-interpolation-end where a tag cuts it short
+and eof-in-expression where the source ends.
+-- input --
+<p>{{ a <b>x</b> }}</p>
+<p>{{ a </p>
+{{ b
+-- tree --
+<p> 0..23 open-end 3 end-tag 19..23
+  "{{ a " 3..8
+  <b> 8..16 open-end 11 end-tag 12..16
+    "x" 11..12
+  " " 16..17
+"\n" 23..24
+<p> 24..36 open-end 27 end-tag 32..36
+  "{{ a " 27..32
+"\n{{ b\n" 36..42
+-- errors --
+3..8 missing-interpolation-end "{{ a "
+17..18 end-tag-without-open-block "}"
+18..19 end-tag-without-open-block "}"
+27..32 missing-interpolation-end "{{ a "
+37..42 eof-in-expression "{{ b\n"

@@ -1,0 +1,11 @@
+A doctype with no name reports missing-doctype-name and one with no space before its name
+missing-whitespace-before-doctype-name, not both.
+-- input --
+<!DOCTYPE><!DOCTYPEhtml>
+-- tree --
+<!doctype> 0..10
+<!doctype> 10..24
+"\n" 24..25
+-- errors --
+0..9 missing-doctype-name "<!DOCTYPE"
+19..19 missing-whitespace-before-doctype-name ""

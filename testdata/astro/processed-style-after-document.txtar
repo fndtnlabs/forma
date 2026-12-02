@@ -1,0 +1,16 @@
+Processed styles do not count as content; a component after </html> still does.
+-- input --
+<html><body></body></html>
+<style>p {}</style>
+<Footer />
+-- tree --
+<html> 0..26 open-end 6 end-tag 19..26
+  <body> 6..19 open-end 12 end-tag 12..19
+"\n" 26..27
+<style> 27..46 open-end 34 end-tag 38..46 raw-text
+  "p {}" 34..38
+"\n" 46..47
+<Footer> 47..57 open-end 57 self-closing
+"\n" 57..58
+-- errors --
+47..57 text-after-document "<Footer />"

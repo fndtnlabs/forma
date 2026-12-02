@@ -1,0 +1,13 @@
+Astro treats the WHATWG void elements and param as void.
+-- input --
+<br><wbr><div></div><param><keygen></keygen><basefont></basefont><bgsound></bgsound>
+-- tree --
+<br> 0..4 open-end 4 void
+<wbr> 4..9 open-end 9 void
+<div> 9..20 open-end 14 end-tag 14..20
+<param> 20..27 open-end 27 void
+<keygen> 27..44 open-end 35 end-tag 35..44
+<basefont> 44..65 open-end 54 end-tag 54..65
+<bgsound> 65..84 open-end 74 end-tag 74..84
+"\n" 84..85
+-- errors --

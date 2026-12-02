@@ -1,0 +1,9 @@
+An attribute's = at the end of the source reports eof-in-tag, not missing-attribute-value.
+-- input without newline --
+<a b=
+-- tree --
+<a> 0..5 open-end 5
+  @b 3..5 value 5..5 ""
+-- errors --
+0..5 eof-in-tag "<a b="
+0..5 missing-end-tag "<a b="

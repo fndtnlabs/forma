@@ -1,0 +1,110 @@
+<section class="orders" [class.loading]="loading()" [attr.aria-busy]="loading()">
+  <header>
+    <h1 i18n="@@ordersTitle">Orders for {{ customer().name }}</h1>
+    <p class="summary" i18n>
+      {orders().length, plural, =0 {No orders yet} =1 {One order} other {{{ orders().length }} orders}}
+    </p>
+    <app-avatar [user]="customer()" size="small" (selected)="openProfile($event)" />
+  </header>
+
+  @let total = orders() | sum: 'amount';
+  @let currency = customer().currency ?? 'EUR';
+
+  <form class="filters" (ngSubmit)="search()" #filters="ngForm">
+    <label for="query">Search</label>
+    <input id="query" name="query" [(ngModel)]="query" placeholder="Order number or product" />
+    <select name="status" [(ngModel)]="status" (change)="search()">
+      @for (option of statuses; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <button type="submit" [disabled]="filters.invalid || loading()">Search</button>
+  </form>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  } @else if (loading()) {
+    <app-spinner />
+  } @else {
+    <table class="orders-table">
+      <thead>
+        <tr>
+          <th scope="col">Number</th>
+          <th scope="col">Date</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="amount">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (order of orders(); track order.id; let index = $index, odd = $odd) {
+          <tr [class.odd]="odd" (click)="select(order)" [attr.aria-selected]="order.id === selected()?.id">
+            <td>{{ index + 1 }}. {{ order.number }}</td>
+            <td>{{ order.placedAt | date: 'mediumDate' }}</td>
+            <td>
+              @switch (order.status) {
+                @case ('shipped') {
+                  <span class="badge badge-success">Shipped</span>
+                }
+                @case ('cancelled') {
+                  <span class="badge badge-danger">Cancelled</span>
+                }
+                @default {
+                  <span class="badge">Pending</span>
+                }
+              }
+            </td>
+            <td class="amount">{{ order.amount | currency: currency }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" i18n>
+              {status, select, open {No open orders} closed {No closed orders} other {No orders match}}
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="3">Total</th>
+          <td class="amount">{{ total | currency: currency }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  }
+
+  <aside *ngIf="selected() as order; else nothingSelected" class="details">
+    <h2>Order {{ order.number }}</h2>
+    <ul>
+      <li *ngFor="let line of order.lines; trackBy: trackLine">
+        {{ line.quantity }} &times; {{ line.product }} &mdash; {{ line.price * line.quantity | currency: currency }}
+      </li>
+    </ul>
+    <ng-container *ngTemplateOutlet="actions; context: { $implicit: order }" />
+  </aside>
+
+  <ng-template #nothingSelected>
+    <p class="hint">Select an order to see its details.</p>
+  </ng-template>
+
+  <ng-template #actions let-order>
+    <div class="actions">
+      <button type="button" (click)="reorder(order)" [disabled]="order.status === 'cancelled'">Reorder</button>
+      <button type="button" (click)="cancel(order)" *ngIf="order.status !== 'shipped'">Cancel</button>
+    </div>
+  </ng-template>
+
+  @defer (on viewport; prefetch on idle) {
+    <app-order-history [customerId]="customer().id" (loaded)="historyLoaded.set(true)" />
+  } @placeholder (minimum 300ms) {
+    <div class="placeholder">History</div>
+  } @loading (after 100ms; minimum 500ms) {
+    <app-spinner />
+  } @error {
+    <p class="error">The order history could not be loaded.</p>
+  }
+
+  @defer (on interaction(more); when historyLoaded()) {
+    <app-recommendations [for]="customer()" />
+  }
+  <button #more type="button">Show recommendations</button>
+</section>

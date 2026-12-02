@@ -1,0 +1,9 @@
+Correction: the frontmatter stays open when its only fence follows code on a line.
+-- input --
+---
+const c = a---b;
+<p></p>
+-- tree --
+--- 0..29 code 3..29
+-- errors --
+0..3 eof-in-frontmatter "---"

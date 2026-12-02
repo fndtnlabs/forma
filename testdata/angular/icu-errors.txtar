@@ -1,0 +1,28 @@
+An ICU message needs a value and a { for each case and its closing }; a tag or block between
+cases is an error, and a } inside a case always ends the case.
+-- input --
+{a, select, x {<div>} y {</div>}}
+{a, select, <b>x</b>}
+{a, select, x y}
+-- tree --
+#select 0..33
+  :select 0..33 name 4..10 header 1..2 "a" open-end 11 end-tag 32..33
+    #x 12..21
+      :x 12..21 name 12..13 header 13..13 "" open-end 15 end-tag 20..21
+        <div> 15..20 open-end 20
+    #y 22..32
+      :y 22..32 name 22..23 header 23..23 "" open-end 25 end-tag 31..32
+"\n" 33..34
+#select 34..46
+  :select 34..46 name 38..44 header 35..36 "a" open-end 45
+<b> 46..54 open-end 49 end-tag 50..54
+  "x" 49..50
+"\n" 55..56
+#select 56..73
+  :select 56..73 name 60..66 header 57..58 "a" open-end 67
+-- errors --
+20..21 misnested-end-tag "}"
+25..31 end-tag-without-open-element "</div>"
+46..47 invalid-block-tag "<"
+54..55 end-tag-without-open-block "}"
+68..73 invalid-block-tag "x y}\n"

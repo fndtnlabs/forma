@@ -1,0 +1,55 @@
+Svelte compares attributes by kind and name: bind:value duplicates value, class:x and style:x
+do not duplicate class and style, on: and use: may repeat, and this is exempt.
+-- input --
+<div a="1" a="2"></div>
+<input bind:value={v} value="x">
+<div class="x" class:x style="y" style:y={1}></div>
+<div class:x class:x={x}></div>
+<div on:click={a} on:click={b} use:c use:c></div>
+<div {id} id="x"></div>
+<svelte:element this="div" this={tag}></svelte:element>
+-- tree --
+<div> 0..23 open-end 17 end-tag 17..23
+  @a 5..10 value 8..9 "1"
+  @a 11..16 value 14..15 "2"
+"\n" 23..24
+<input> 24..56 open-end 56 void
+  @bind:value 31..45
+    {} 42..45 code 43..44
+  @value 46..55 value 53..54 "x"
+"\n" 56..57
+<div> 57..108 open-end 102 end-tag 102..108
+  @class 62..71 value 69..70 "x"
+  @class:x 72..79
+  @style 80..89 value 87..88 "y"
+  @style:y 90..101
+    {} 98..101 code 99..100
+"\n" 108..109
+<div> 109..140 open-end 134 end-tag 134..140
+  @class:x 114..121
+  @class:x 122..133
+    {} 130..133 code 131..132
+"\n" 140..141
+<div> 141..190 open-end 184 end-tag 184..190
+  @on:click 146..158
+    {} 155..158 code 156..157
+  @on:click 159..171
+    {} 168..171 code 169..170
+  @use:c 172..177
+  @use:c 178..183
+"\n" 190..191
+<div> 191..214 open-end 208 end-tag 208..214
+  @ 196..200
+    {} 196..200 code 197..199
+  @id 201..207 value 205..206 "x"
+"\n" 214..215
+<svelte:element> 215..270 open-end 253 end-tag 253..270
+  @this 231..241 value 237..240 "div"
+  @this 242..252
+    {} 247..252 code 248..251
+"\n" 270..271
+-- errors --
+11..16 duplicate-attribute "a=\"2\""
+46..55 duplicate-attribute "value=\"x\""
+122..133 duplicate-attribute "class:x={x}"
+201..207 duplicate-attribute "id=\"x\""

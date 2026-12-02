@@ -1,0 +1,13 @@
+Raw text and escapable raw text end only at their own end tag.
+-- input --
+<script>a<b>&amp;</script><textarea>&lt;</textarea><pre>
+x</pre>
+-- tree --
+<script> 0..26 open-end 8 end-tag 17..26 raw-text
+  "a<b>&amp;" 8..17
+<textarea> 26..51 open-end 36 end-tag 40..51 escapable-raw-text
+  "<" 36..40
+<pre> 51..64 open-end 56 end-tag 58..64
+  "x" 57..58
+"\n" 64..65
+-- errors --

@@ -1,0 +1,35 @@
+Component names are JavaScript identifiers, joined by dots, whose first part starts with an upper
+case letter or that hold a dot, as Svelte matches them with ID_Start and ID_Continue; a name,
+shorthand or pattern written with a \u escape is not one.
+-- input --
+<A·b></A·b>
+<A.·></A.·>
+<a.℘></a.℘>
+<a..b></a..b>
+<a.></a.>
+{#each xs as \u0061}x{/each}
+<div {\u0061}></div>
+-- tree --
+<A·b> 0..13 open-end 6 end-tag 6..13
+"\n" 13..14
+<A.·> 14..27 open-end 20 end-tag 20..27
+"\n" 27..28
+<a.℘> 28..43 open-end 35 end-tag 35..43
+"\n" 43..44
+<a..b> 44..57 open-end 50 end-tag 50..57
+"\n" 57..58
+<a.> 58..67 open-end 62 end-tag 62..67
+"\n" 67..68
+#each 68..96
+  :each 68..96 name 70..74 header 75..87 "xs as \\u0061" open-end 88 end-tag 89..96
+    "x" 88..89
+"\n" 96..97
+<div> 97..117 open-end 111 end-tag 111..117
+  @ 102..110
+    {} 102..110 code 103..109
+"\n" 117..118
+-- errors --
+45..49 invalid-tag-name "a..b"
+59..61 invalid-tag-name "a."
+68..88 invalid-block-tag "{#each xs as \\u0061}"
+102..110 invalid-attribute-shorthand "{\\u0061}"

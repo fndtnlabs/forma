@@ -1,0 +1,11 @@
+The character reference errors of the WHATWG standard.
+-- input --
+<p>&copy; &copy &nope; &#0; &lt;</p>
+-- tree --
+<p> 0..36 open-end 3 end-tag 32..36
+  "© © &nope; � <" 3..32
+"\n" 36..37
+-- errors --
+10..15 missing-semicolon-after-character-reference "&copy"
+16..22 unknown-named-character-reference "&nope;"
+23..27 null-character-reference "&#0;"

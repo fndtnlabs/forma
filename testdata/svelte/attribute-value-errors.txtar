@@ -1,0 +1,21 @@
+Unquoted values that mix text and expressions, template literal values and values that are
+missing.
+-- input --
+<div a=b{c} d={e}f g=`h` i=></div>
+-- tree --
+<div> 0..34 open-end 28 end-tag 28..34
+  @a 5..11 parts 7..11
+    "b" 7..8
+    {} 8..11 code 9..10
+  @d 12..18 parts 14..18
+    {} 14..17 code 15..16
+    "f" 17..18
+  @g 19..24 value 21..24 "`h`"
+  @i 25..27 value 27..27 ""
+"\n" 34..35
+-- errors --
+5..11 unquoted-attribute-sequence "a=b{c}"
+12..18 unquoted-attribute-sequence "d={e}f"
+21..22 unexpected-character-in-unquoted-attribute-value "`"
+23..24 unexpected-character-in-unquoted-attribute-value "`"
+27..27 missing-attribute-value ""

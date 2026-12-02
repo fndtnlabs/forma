@@ -1,0 +1,17 @@
+Directives stay attributes with their names as written.
+-- input --
+<template><Header :a="x" v-bind:b="y" @click.stop="f" v-on:keyup="g" v-bind="o" v-if="c" #default class="k" v-html="h"/></template>
+-- tree --
+<template> 0..131 open-end 10 end-tag 120..131
+  <Header> 10..120 open-end 120 self-closing
+    @:a 18..24 value 22..23 "x"
+    @v-bind:b 25..37 value 35..36 "y"
+    @@click.stop 38..53 value 51..52 "f"
+    @v-on:keyup 54..68 value 66..67 "g"
+    @v-bind 69..79 value 77..78 "o"
+    @v-if 80..88 value 86..87 "c"
+    @#default 89..97
+    @class 98..107 value 105..106 "k"
+    @v-html 108..118 value 116..117 "h"
+"\n" 131..132
+-- errors --

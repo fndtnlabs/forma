@@ -1,0 +1,130 @@
+Block parameters are read as Angular's template parser reads them: split at each semicolon
+outside quotes, up to the ) that closes them. What they mean, such as the track of a @for or the
+triggers of a @defer, Angular's compiler checks past its parser, and the package leaves it to the
+tool, so none of these reports an error.
+-- input --
+@if () {}
+@if (a; as 1x) {}
+@if (a; b) {}
+@if (a) {} @else (b) {}
+@for (items) {}
+@for (item of items) {}
+@for (item of items; track a; track b) {}
+@for ($index of items; track $index) {}
+@for (item of items; track item; let i = $index, i = $odd) {}
+@for (item of items; track item; let item = $index) {}
+@for (item of items; track item; let x = $nope) {}
+@for (item of items; track //none
+) {}
+@for (item of items; track item) {} @empty (x) {}
+@switch (a; b) {}
+@boundary (x) {}
+@content () {}
+@content (a; b) {}
+@defer (on idle; on idle) {}
+@defer (on soon) {}
+@defer (on timer) {}
+@defer (on immediate(1)) {}
+@defer (hydrate on hover(button)) {}
+@defer (hydrate never; hydrate on idle) {}
+@defer (later) {}
+@defer (name "quoted") {}
+@defer {} @placeholder (minimum 5 s) {}
+@defer {} @loading (soon 1s) {}
+@defer {} @error (x) {}
+-- tree --
+#if 0..9
+  :if 0..9 name 1..3 header 3..3 "" open-end 8 end-tag 8..9
+"\n" 9..10
+#if 10..27
+  :if 10..27 name 11..13 header 15..23 "a; as 1x" open-end 26 end-tag 26..27
+"\n" 27..28
+#if 28..41
+  :if 28..41 name 29..31 header 33..37 "a; b" open-end 40 end-tag 40..41
+"\n" 41..42
+#if 42..65
+  :if 42..52 name 43..45 header 47..48 "a" open-end 51 end-tag 51..52
+  " " 52..53
+  :else 53..65 name 54..58 header 60..61 "b" open-end 64 end-tag 64..65
+"\n" 65..66
+#for 66..81
+  :for 66..81 name 67..70 header 72..77 "items" open-end 80 end-tag 80..81
+"\n" 81..82
+#for 82..105
+  :for 82..105 name 83..86 header 88..101 "item of items" open-end 104 end-tag 104..105
+"\n" 105..106
+#for 106..147
+  :for 106..147 name 107..110 header 112..143 "item of items; track a; track b" open-end 146 end-tag 146..147
+"\n" 147..148
+#for 148..187
+  :for 148..187 name 149..152 header 154..183 "$index of items; track $index" open-end 186 end-tag 186..187
+"\n" 187..188
+#for 188..249
+  :for 188..249 name 189..192 header 194..245 "item of items; track item; let i = $index, i = $odd" open-end 248 end-tag 248..249
+"\n" 249..250
+#for 250..304
+  :for 250..304 name 251..254 header 256..300 "item of items; track item; let item = $index" open-end 303 end-tag 303..304
+"\n" 304..305
+#for 305..355
+  :for 305..355 name 306..309 header 311..351 "item of items; track item; let x = $nope" open-end 354 end-tag 354..355
+"\n" 355..356
+#for 356..394
+  :for 356..394 name 357..360 header 362..389 "item of items; track //none" open-end 393 end-tag 393..394
+"\n" 394..395
+#for 395..444
+  :for 395..430 name 396..399 header 401..426 "item of items; track item" open-end 429 end-tag 429..430
+  " " 430..431
+  :empty 431..444 name 432..437 header 439..440 "x" open-end 443 end-tag 443..444
+"\n" 444..445
+#switch 445..462
+  :switch 445..462 name 446..452 header 454..458 "a; b" open-end 461 end-tag 461..462
+"\n" 462..463
+#boundary 463..479
+  :boundary 463..479 name 464..472 header 474..475 "x" open-end 478 end-tag 478..479
+"\n" 479..480
+#content 480..494
+  :content 480..494 name 481..488 header 488..488 "" open-end 493 end-tag 493..494
+"\n" 494..495
+#content 495..513
+  :content 495..513 name 496..503 header 505..509 "a; b" open-end 512 end-tag 512..513
+"\n" 513..514
+#defer 514..542
+  :defer 514..542 name 515..520 header 522..538 "on idle; on idle" open-end 541 end-tag 541..542
+"\n" 542..543
+#defer 543..562
+  :defer 543..562 name 544..549 header 551..558 "on soon" open-end 561 end-tag 561..562
+"\n" 562..563
+#defer 563..583
+  :defer 563..583 name 564..569 header 571..579 "on timer" open-end 582 end-tag 582..583
+"\n" 583..584
+#defer 584..611
+  :defer 584..611 name 585..590 header 592..607 "on immediate(1)" open-end 610 end-tag 610..611
+"\n" 611..612
+#defer 612..648
+  :defer 612..648 name 613..618 header 620..644 "hydrate on hover(button)" open-end 647 end-tag 647..648
+"\n" 648..649
+#defer 649..691
+  :defer 649..691 name 650..655 header 657..687 "hydrate never; hydrate on idle" open-end 690 end-tag 690..691
+"\n" 691..692
+#defer 692..709
+  :defer 692..709 name 693..698 header 700..705 "later" open-end 708 end-tag 708..709
+"\n" 709..710
+#defer 710..735
+  :defer 710..735 name 711..716 header 718..731 "name \"quoted\"" open-end 734 end-tag 734..735
+"\n" 735..736
+#defer 736..775
+  :defer 736..745 name 737..742 header 742..742 "" open-end 744 end-tag 744..745
+  " " 745..746
+  :placeholder 746..775 name 747..758 header 760..771 "minimum 5 s" open-end 774 end-tag 774..775
+"\n" 775..776
+#defer 776..807
+  :defer 776..785 name 777..782 header 782..782 "" open-end 784 end-tag 784..785
+  " " 785..786
+  :loading 786..807 name 787..794 header 796..803 "soon 1s" open-end 806 end-tag 806..807
+"\n" 807..808
+#defer 808..831
+  :defer 808..817 name 809..814 header 814..814 "" open-end 816 end-tag 816..817
+  " " 817..818
+  :error 818..831 name 819..824 header 826..827 "x" open-end 830 end-tag 830..831
+"\n" 831..832
+-- errors --

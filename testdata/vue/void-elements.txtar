@@ -1,0 +1,14 @@
+Vue treats the WHATWG void elements and param as void.
+-- input --
+<template><br><wbr><div></div><param><keygen></keygen><basefont></basefont><bgsound></bgsound></template>
+-- tree --
+<template> 0..105 open-end 10 end-tag 94..105
+  <br> 10..14 open-end 14 void
+  <wbr> 14..19 open-end 19 void
+  <div> 19..30 open-end 24 end-tag 24..30
+  <param> 30..37 open-end 37 void
+  <keygen> 37..54 open-end 45 end-tag 45..54
+  <basefont> 54..75 open-end 64 end-tag 64..75
+  <bgsound> 75..94 open-end 84 end-tag 84..94
+"\n" 105..106
+-- errors --

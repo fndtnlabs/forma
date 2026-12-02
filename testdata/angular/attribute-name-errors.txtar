@@ -1,0 +1,22 @@
+An attribute name may not start with a colon nor end at its namespace prefix; outside brackets
+a quote ends a name.
+-- input --
+<div :a="b" xlink:="c" a"b="d"></div>
+<svg><use :xlink:href="#a"/></svg>
+-- tree --
+<div> 0..37 open-end 31 end-tag 31..37
+  @:a 5..11 value 9..10 "b"
+  @xlink: 12..22 value 20..21 "c"
+  @a 23..24
+  @"b 24..30 value 28..29 "d"
+"\n" 37..38
+<svg> 38..72 open-end 43 end-tag 66..72
+  <use> 43..66 open-end 66 self-closing
+    @:xlink:href 48..64 value 61..63 "#a"
+"\n" 72..73
+-- errors --
+5..7 invalid-attribute-name ":a"
+12..18 invalid-attribute-name "xlink:"
+24..24 missing-whitespace-between-attributes ""
+24..25 unexpected-character-in-attribute-name "\""
+48..59 invalid-attribute-name ":xlink:href"

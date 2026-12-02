@@ -1,0 +1,9 @@
+A leading byte order mark is skipped.
+-- input --
+﻿&lt;<p>a&copy;&nLt;</p>
+-- tree --
+"<" 3..7
+<p> 7..26 open-end 10 end-tag 22..26
+  "a©≪⃒" 10..22
+"\n" 26..27
+-- errors --

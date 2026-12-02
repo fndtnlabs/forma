@@ -1,0 +1,27 @@
+An rt, rp, rb or rtc in a ruby and an option, optgroup or hr in a select close every open p, li,
+dd, dt, option, optgroup, rb, rp, rt and rtc above them, as the standard's generated implied end
+tags do.
+-- input --
+<ruby><p>x<rt>y</rt></p></ruby><ruby><li>x<rt>y</rt></li></ruby><select><option><p>x<option>y</option></p></option></select>
+-- tree --
+<ruby> 0..31 open-end 6 end-tag 24..31
+  <p> 6..24 open-end 9 end-tag 20..24
+    "x" 9..10
+    <rt> 10..20 open-end 14 end-tag 15..20
+      "y" 14..15
+<ruby> 31..64 open-end 37 end-tag 57..64
+  <li> 37..57 open-end 41 end-tag 52..57
+    "x" 41..42
+    <rt> 42..52 open-end 46 end-tag 47..52
+      "y" 46..47
+<select> 64..124 open-end 72 end-tag 115..124
+  <option> 72..115 open-end 80 end-tag 106..115
+    <p> 80..106 open-end 83 end-tag 102..106
+      "x" 83..84
+      <option> 84..102 open-end 92 end-tag 93..102
+        "y" 92..93
+"\n" 124..125
+-- errors --
+10..14 implied-end "<rt>"
+42..46 implied-end "<rt>"
+84..92 implied-end "<option>"

@@ -1,0 +1,23 @@
+Inside SVG and MathML every element has normal content: style, title, textarea and script hold markup, and input needs an end tag or />.
+-- input --
+<svg><style><a>x</a></style><title><tspan>y</tspan></title><textarea>z</textarea><script>w</script><input><circle/></input></svg><math><style><mi>v</mi></style></math>
+-- tree --
+<svg> 0..129 open-end 5 end-tag 123..129
+  <style> 5..28 open-end 12 end-tag 20..28
+    <a> 12..20 open-end 15 end-tag 16..20
+      "x" 15..16
+  <title> 28..59 open-end 35 end-tag 51..59
+    <tspan> 35..51 open-end 42 end-tag 43..51
+      "y" 42..43
+  <textarea> 59..81 open-end 69 end-tag 70..81
+    "z" 69..70
+  <script> 81..99 open-end 89 end-tag 90..99
+    "w" 89..90
+  <input> 99..123 open-end 106 end-tag 115..123
+    <circle> 106..115 open-end 115 self-closing
+<math> 129..167 open-end 135 end-tag 160..167
+  <style> 135..160 open-end 142 end-tag 152..160
+    <mi> 142..152 open-end 146 end-tag 147..152
+      "v" 146..147
+"\n" 167..168
+-- errors --

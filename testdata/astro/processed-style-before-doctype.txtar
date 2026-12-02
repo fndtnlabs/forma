@@ -1,0 +1,14 @@
+A processed style is moved into the head, so neither its start tag nor its text counts as content before the doctype.
+-- input --
+<style>p {}</style>
+<!doctype html>
+<p></p>
+-- tree --
+<style> 0..19 open-end 7 end-tag 11..19 raw-text
+  "p {}" 7..11
+"\n" 19..20
+<!doctype> 20..35
+"\n" 35..36
+<p> 36..43 open-end 39 end-tag 39..43
+"\n" 43..44
+-- errors --

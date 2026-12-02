@@ -1,0 +1,14 @@
+Markup nested in an expression inside an attribute value gets the element that owns the attribute as its parent.
+-- input --
+<A x={<>{<b/>}</>} y=`${<i/>}`></A>
+-- tree --
+<A> 0..35 open-end 31 end-tag 31..35
+  @x 3..18
+    {} 5..18 code 6..17 markup 6..17
+      {} 8..14 code 9..13 sole markup 9..13
+        <b> 9..13 open-end 13 self-closing
+  @y 19..30
+    {} 21..30 code 21..30 markup 24..28
+      <i> 24..28 open-end 28 self-closing
+"\n" 35..36
+-- errors --

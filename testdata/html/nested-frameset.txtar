@@ -1,0 +1,12 @@
+A frameset inside a frameset is accepted.
+-- input --
+<!DOCTYPE html><html><head></head><frameset><frameset><frame></frameset></frameset></html>
+-- tree --
+<!doctype> 0..15
+<html> 15..90 open-end 21 end-tag 83..90
+  <head> 21..34 open-end 27 end-tag 27..34
+  <frameset> 34..83 open-end 44 end-tag 72..83
+    <frameset> 44..72 open-end 54 end-tag 61..72
+      <frame> 54..61 open-end 61 void
+"\n" 90..91
+-- errors --

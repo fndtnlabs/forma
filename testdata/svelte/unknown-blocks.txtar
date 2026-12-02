@@ -1,0 +1,33 @@
+Block tags with names Svelte does not define, and void and non-void names behind the wrong
+sigil.
+-- input --
+{#for x}y{/for}
+{@foo}
+{:elseif x}
+{#html x}
+{@if x}
+{/html}
+-- tree --
+#for 0..8 void
+  :for 0..8 name 2..5 header 6..7 "x" open-end 8
+"y" 8..9
+"\n" 15..16
+#foo 16..22 void
+  :foo 16..22 name 18..21 header 21..21 "" open-end 22
+"\n" 22..23
+"\n" 34..35
+#html 35..44 void
+  :html 35..44 name 37..41 header 42..43 "x" open-end 44
+"\n" 44..45
+#if 45..52 void
+  :if 45..52 name 47..49 header 50..51 "x" open-end 52
+"\n" 52..53
+"\n" 60..61
+-- errors --
+0..8 unknown-block "{#for x}"
+9..15 unknown-block "{/for}"
+16..22 unknown-block "{@foo}"
+23..34 unknown-block "{:elseif x}"
+35..44 unknown-block "{#html x}"
+45..52 unknown-block "{@if x}"
+53..60 unknown-block "{/html}"

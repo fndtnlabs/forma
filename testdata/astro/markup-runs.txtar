@@ -1,0 +1,18 @@
+Expression.Markup holds one span per run of markup the code nests directly: an element, or a fragment from <> through </>, whose children Children holds in its place. The markup nested inside a run, here <u> in the fragment's expression, belongs to that run and is listed by its own expression.
+-- input --
+{a ? <b>x</b> : <><i>{<u>y</u>}</i>z</>}{[<br/>, <hr />]}{c}
+-- tree --
+{} 0..40 code 1..39 markup 5..13 markup 16..39
+  <b> 5..13 open-end 8 end-tag 9..13
+    "x" 8..9
+  <i> 18..35 open-end 21 end-tag 31..35
+    {} 21..31 code 22..30 sole markup 22..30
+      <u> 22..30 open-end 25 end-tag 26..30
+        "y" 25..26
+  "z" 35..36
+{} 40..57 code 41..56 markup 42..47 markup 49..55
+  <br> 42..47 open-end 47 self-closing void
+  <hr> 49..55 open-end 55 self-closing void
+{} 57..60 code 58..59
+"\n" 60..61
+-- errors --

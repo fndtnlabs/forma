@@ -1,0 +1,17 @@
+Every element needs its end tag, also where Angular closes it on its parent's end tag or at
+the end of the source.
+-- input --
+<ul><li>One</ul>
+<div><span>unclosed
+-- tree --
+<ul> 0..16 open-end 4 end-tag 11..16
+  <li> 4..11 open-end 8
+    "One" 8..11
+"\n" 16..17
+<div> 17..37 open-end 22
+  <span> 22..37 open-end 28
+    "unclosed\n" 28..37
+-- errors --
+11..16 misnested-end-tag "</ul>"
+17..22 missing-end-tag "<div>"
+22..28 missing-end-tag "<span>"

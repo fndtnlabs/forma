@@ -1,0 +1,29 @@
+Each nesting check uses the browser's scope: an a closes an a opened before a table but not one outside its cell, a form inside any open form is reported and dropped, without closing it, and a select closes a select around a button.
+-- input --
+<a href=1><table><tr><td><a href=2>x</a></td></tr></table></a><a><table><a>y</a></table></a><form><table><tr><td><form></form></td></tr></table></form><select><button><select></select></button></select>
+-- tree --
+<a> 0..62 open-end 10 end-tag 58..62
+  @href 3..9 value 8..9 "1"
+  <table> 10..58 open-end 17 end-tag 50..58
+    <tr> 17..50 open-end 21 end-tag 45..50
+      <td> 21..45 open-end 25 end-tag 40..45
+        <a> 25..40 open-end 35 end-tag 36..40
+          @href 28..34 value 33..34 "2"
+          "x" 35..36
+<a> 62..92 open-end 65 end-tag 88..92
+  <table> 65..88 open-end 72 end-tag 80..88
+    <a> 72..80 open-end 75 end-tag 76..80
+      "y" 75..76
+<form> 92..151 open-end 98 end-tag 144..151
+  <table> 98..144 open-end 105 end-tag 136..144
+    <tr> 105..136 open-end 109 end-tag 131..136
+      <td> 109..131 open-end 113 end-tag 126..131
+        <form> 113..126 open-end 119 end-tag 119..126
+<select> 151..202 open-end 159 end-tag 193..202
+  <button> 159..193 open-end 167 end-tag 184..193
+    <select> 167..184 open-end 175 end-tag 175..184
+"\n" 202..203
+-- errors --
+72..75 nested-element "<a>"
+113..119 nested-element "<form>"
+167..175 nested-element "<select>"

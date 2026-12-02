@@ -1,0 +1,12 @@
+A run of markup that the end of the source closes ends there, as its element does, and the expression reports eof-in-expression.
+-- input without newline --
+<div>{a && <p>b
+-- tree --
+<div> 0..15 open-end 5
+  {} 5..15 code 6..15 markup 11..15
+    <p> 11..15 open-end 14
+      "b" 14..15
+-- errors --
+0..5 missing-end-tag "<div>"
+5..15 eof-in-expression "{a && <p>b"
+11..14 missing-end-tag "<p>"

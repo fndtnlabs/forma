@@ -1,0 +1,28 @@
+Content a browser would move out of head, or after body and html, is reported.
+-- input --
+<!doctype html>
+<html><head>x<title>a</title></head><body><!doctype html></body></html>
+<p>after</p>
+<meta charset="utf-8">
+-- tree --
+<!doctype> 0..15
+"\n" 15..16
+<html> 16..87 open-end 22 end-tag 80..87
+  <head> 22..52 open-end 28 end-tag 45..52
+    "x" 28..29
+    <title> 29..45 open-end 36 end-tag 37..45 escapable-raw-text
+      "a" 36..37
+  <body> 52..80 open-end 58 end-tag 73..80
+    <!doctype> 58..73
+"\n" 87..88
+<p> 88..100 open-end 91 end-tag 96..100
+  "after" 91..96
+"\n" 100..101
+<meta> 101..123 open-end 123 void
+  @charset 107..122 value 116..121 "utf-8"
+"\n" 123..124
+-- errors --
+28..29 text-in-head "x"
+58..73 misplaced-doctype "<!doctype html>"
+88..91 text-after-document "<p>"
+101..123 text-after-document "<meta charset=\"utf-8\">"

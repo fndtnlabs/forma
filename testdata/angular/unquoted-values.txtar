@@ -1,0 +1,26 @@
+An unquoted value ends at a quote, =, < or /, as Angular's lexer ends it, so the rest is
+another attribute or an error.
+-- input --
+<a href=x/y title=a=b></a>
+<b class=x'y></b>
+<i data-x=`ok`></i>
+-- tree --
+<a> 0..26 open-end 22 end-tag 22..26
+  @href 3..9 value 8..9 "x"
+  @y 10..11
+  @title 12..19 value 18..19 "a"
+  @=b 19..21
+"\n" 26..27
+<b> 27..44 open-end 40 end-tag 40..44
+  @class 30..37 value 36..37 "x"
+  @'y 37..39
+"\n" 44..45
+<i> 45..64 open-end 60 end-tag 60..64
+  @data-x 48..59 value 55..59 "`ok`"
+"\n" 64..65
+-- errors --
+9..10 unexpected-solidus-in-tag "/"
+19..19 missing-whitespace-between-attributes ""
+19..20 unexpected-equals-sign-before-attribute-name "="
+37..37 missing-whitespace-between-attributes ""
+37..38 unexpected-character-in-attribute-name "'"
