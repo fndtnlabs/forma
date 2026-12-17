@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 func TestErrorCodesListsEveryCode(t *testing.T) {
@@ -52,20 +52,30 @@ func declaredCodes(t *testing.T) []forma.ErrorCode {
 				continue
 			}
 
-			for _, expression := range value.Values {
-				literal, ok := expression.(*ast.BasicLit)
-				if !ok {
-					t.Fatalf("error code %v is not a string literal", expression)
-				}
-
-				code, err := strconv.Unquote(literal.Value)
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				codes = append(codes, forma.ErrorCode(code))
-			}
+			codes = append(codes, valueCodes(t, value)...)
 		}
+	}
+
+	return codes
+}
+
+func valueCodes(t *testing.T, value *ast.ValueSpec) []forma.ErrorCode {
+	t.Helper()
+
+	codes := make([]forma.ErrorCode, 0, len(value.Values))
+
+	for _, expression := range value.Values {
+		literal, ok := expression.(*ast.BasicLit)
+		if !ok {
+			t.Fatalf("error code %v is not a string literal", expression)
+		}
+
+		code, err := strconv.Unquote(literal.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		codes = append(codes, forma.ErrorCode(code))
 	}
 
 	return codes

@@ -1,3 +1,3 @@
-module github.com/fndtn-sh/forma
+module github.com/fndtnlabs/forma
 
 go 1.26.0

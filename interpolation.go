@@ -12,8 +12,13 @@ type decodedText struct {
 	segments []int
 }
 
+type pendingText struct {
+	decoded *decodedText
+	span    Span
+}
+
 type interpolating struct {
-	attribute bool
+	site      referenceSite
 	segmented bool
 	raw       bool
 }
@@ -64,7 +69,7 @@ func (b *builder) readInterpolation(content readMode) *Expression {
 	expression := &Expression{Span: Span{start, b.pos}, Code: Span{code, end}}
 
 	if syntax.Decoded && !content.markup && content.references {
-		b.checkReferences(expression.Code, false)
+		b.checkReferences(expression.Code, inText)
 	}
 
 	if !syntax.Decoded && b.source[end:b.pos] != syntax.Close {
@@ -223,7 +228,7 @@ func (b *builder) interpolateValue(written *Attribute, value Span) {
 	raw := !b.expressions.interpolation.Decoded || b.inUndecoded()
 
 	if !strings.Contains(b.slice(value), open) {
-		written.Value = b.decode(value.Start, value.End, true)
+		written.Value = b.decode(value.Start, value.End, inAttribute)
 		if raw || !strings.Contains(written.Value, open) {
 			return
 		}
@@ -233,7 +238,7 @@ func (b *builder) interpolateValue(written *Attribute, value Span) {
 		b.checkInterpolatedValue(value)
 	}
 
-	settleValue(written, b.interpolatedNodes(value, interpolating{attribute: true, raw: raw}))
+	settleValue(written, b.interpolatedNodes(value, interpolating{site: inAttribute, raw: raw}))
 }
 
 func (b *builder) inUndecoded() bool {
@@ -244,6 +249,11 @@ func (b *builder) checkInterpolatedValue(value Span) {
 	syntax := &b.expressions.interpolation
 	text := value.Start
 
+	site := inAttribute
+	if syntax.Decoded {
+		site = inText
+	}
+
 	for text < value.End {
 		open := strings.Index(b.source[text:value.End], syntax.Open)
 		if open < 0 {
@@ -251,7 +261,7 @@ func (b *builder) checkInterpolatedValue(value Span) {
 		}
 
 		open += text
-		b.checkReferences(Span{text, open}, !syntax.Decoded)
+		b.checkReferences(Span{text, open}, site)
 
 		end := b.interpolationEnd(b.source[:value.End], open+len(syntax.Open))
 		if end < 0 {
@@ -261,17 +271,17 @@ func (b *builder) checkInterpolatedValue(value Span) {
 		text = end + len(syntax.Close)
 	}
 
-	b.checkReferences(Span{text, value.End}, !syntax.Decoded)
+	b.checkReferences(Span{text, value.End}, site)
 }
 
-func (b *builder) checkReferences(code Span, attribute bool) {
+func (b *builder) checkReferences(code Span, site referenceSite) {
 	for offset := code.Start; offset < code.End; {
 		ampersand := strings.IndexByte(b.source[offset:code.End], '&')
 		if ampersand < 0 {
 			return
 		}
 
-		_, offset = b.reference(offset+ampersand, code.End, attribute)
+		_, offset = b.reference(offset+ampersand, code.End, site)
 	}
 }
 
@@ -285,7 +295,7 @@ func (b *builder) interpolateRuns(nodes []Node, context interpolating) []Node {
 	for index := 0; index < len(nodes); {
 		run := runEnd(nodes, index)
 
-		if !textual(nodes[index]) || b.interpolated(nodes[index:run], context.raw) {
+		if !textual(nodes[index]) || b.interpolated(nodes[index:run], context) {
 			b.interpolateWithin(nodes[index], context.raw)
 
 			if settled != nil {
@@ -332,10 +342,10 @@ func textual(node Node) bool {
 	}
 }
 
-func (b *builder) interpolated(run []Node, raw bool) bool {
+func (b *builder) interpolated(run []Node, context interpolating) bool {
 	for _, node := range run {
 		span := node.Bounds()
-		if !raw && strings.IndexByte(b.slice(span), '&') >= 0 {
+		if !context.raw && strings.IndexByte(b.slice(span), '&') >= 0 {
 			return false
 		}
 
@@ -375,24 +385,16 @@ func (b *builder) interpolatedNodes(span Span, context interpolating) []Node {
 
 	var nodes []Node
 
-	text := Span{-1, -1}
-	addText := func(from, to int) {
-		if from >= to {
-			return
-		}
-
-		if text.Start < 0 {
-			text.Start = decoded.starts[from]
-		}
-
-		text.End = decoded.ends[to-1]
-	}
+	pending := pendingText{decoded: &decoded, span: Span{-1, -1}}
 	flush := func() {
-		if text.Start >= 0 {
-			nodes = append(nodes, &Text{Span: text, Text: b.decodeQuietly(text, context.attribute)})
+		if pending.span.Start >= 0 {
+			nodes = append(nodes, &Text{
+				Span: pending.span,
+				Text: b.decodeQuietly(pending.span, context.site),
+			})
 		}
 
-		text = Span{-1, -1}
+		pending.span = Span{-1, -1}
 	}
 
 	from := 0
@@ -401,39 +403,67 @@ func (b *builder) interpolatedNodes(span Span, context interpolating) []Node {
 		piece := decoded.text[:segment]
 
 		for from < segment {
-			open := strings.Index(piece[from:], syntax.Open)
-			if open < 0 {
+			found, ok := b.nextInterpolation(&decoded, piece, from, span.End)
+			if !ok {
 				break
 			}
 
-			open += from
-			code := open + len(syntax.Open)
+			code := found.Start + len(syntax.Open)
 
-			end := b.interpolationEnd(piece, code)
-			if end < 0 {
-				b.reportUnclosedInterpolation(decoded.starts[open], span.End)
-
-				break
-			}
-
-			addText(from, open)
+			pending.add(from, found.Start)
 			flush()
 
-			closing := end + len(syntax.Close)
+			closing := found.End + len(syntax.Close)
 			nodes = append(nodes, &Expression{
-				Span: Span{decoded.starts[open], decoded.ends[closing-1]},
-				Code: Span{decoded.ends[code-1], decoded.starts[end]},
+				Span: Span{decoded.starts[found.Start], decoded.ends[closing-1]},
+				Code: Span{decoded.ends[code-1], decoded.starts[found.End]},
 			})
 			from = closing
 		}
 
-		addText(from, segment)
+		pending.add(from, segment)
 		from = segment
 	}
 
 	flush()
 
 	return nodes
+}
+
+func (b *builder) nextInterpolation(
+	decoded *decodedText,
+	piece string,
+	from, limit int,
+) (Span, bool) {
+	syntax := &b.expressions.interpolation
+
+	open := strings.Index(piece[from:], syntax.Open)
+	if open < 0 {
+		return Span{}, false
+	}
+
+	open += from
+
+	end := b.interpolationEnd(piece, open+len(syntax.Open))
+	if end < 0 {
+		b.reportUnclosedInterpolation(decoded.starts[open], limit)
+
+		return Span{}, false
+	}
+
+	return Span{open, end}, true
+}
+
+func (pending *pendingText) add(from, until int) {
+	if from >= until {
+		return
+	}
+
+	if pending.span.Start < 0 {
+		pending.span.Start = pending.decoded.starts[from]
+	}
+
+	pending.span.End = pending.decoded.ends[until-1]
 }
 
 func (b *builder) decodedText(span Span, context interpolating) decodedText {
@@ -445,10 +475,7 @@ func (b *builder) decodedText(span Span, context interpolating) decodedText {
 	}
 
 	for offset := span.Start; offset < span.End; {
-		value, next, referenced := b.source[offset:offset+1], offset+1, false
-		if b.source[offset] == '&' && !context.raw {
-			value, next, referenced = b.terminatedReferenceAt(offset, span.End)
-		}
+		value, next, referenced := b.decodedAt(offset, span.End, context)
 
 		if context.segmented && b.source[offset] == '&' && !referenced {
 			decoded.segments = append(decoded.segments, text.Len())
@@ -472,6 +499,14 @@ func (b *builder) decodedText(span Span, context interpolating) decodedText {
 	decoded.segments = append(decoded.segments, len(decoded.text))
 
 	return decoded
+}
+
+func (b *builder) decodedAt(offset, end int, context interpolating) (string, int, bool) {
+	if b.source[offset] != '&' || context.raw {
+		return b.source[offset : offset+1], offset + 1, false
+	}
+
+	return b.terminatedReferenceAt(offset, end)
 }
 
 func (b *builder) terminatedReferenceAt(start, end int) (string, int, bool) {
@@ -508,9 +543,9 @@ func (b *builder) validNumber(start, end int) bool {
 	return digits < end && b.scanWhile(digits, end, valid) == end
 }
 
-func (b *builder) decodeQuietly(span Span, attribute bool) string {
+func (b *builder) decodeQuietly(span Span, site referenceSite) string {
 	reported := len(b.errors)
-	text := b.decode(span.Start, span.End, attribute)
+	text := b.decode(span.Start, span.End, site)
 	b.errors = b.errors[:reported]
 
 	return text

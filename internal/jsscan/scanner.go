@@ -38,32 +38,30 @@ func (s *Scanner) Reset(pos int) {
 
 func (s *Scanner) Scan() Kind {
 	text := s.text
-	i := skipTrivia(text, s.pos)
-	s.start = i
+	start := skipTrivia(text, s.pos)
+	s.start = start
 
-	if i == len(text) {
-		return s.finish(EOF, i)
+	if start == len(text) {
+		return s.finish(EOF, start)
 	}
 
-	c := text[i]
+	char := text[start]
 
 	switch {
-	case isASCIIIdentifierStart(c):
-		return s.word(identifierEnd(text, i+1))
-	case isDigit(c), c == '.' && isDigit(byteAt(text, i+1)):
-		return s.finish(Number, numberEnd(text, i))
-	case c == '"', c == '\'':
-		return s.finish(String, stringEnd(text, i))
-	case c == '`':
-		end, substitution := templateEnd(text, i+1)
-
-		return s.finish(templateKind(substitution, TemplateHead, Template), end)
-	case c == '#':
-		return s.privateName(i)
-	case c == '\\', c >= utf8.RuneSelf:
-		return s.wordOrCharacter(i)
+	case isASCIIIdentifierStart(char):
+		return s.word(identifierEnd(text, start+1))
+	case isDigit(char), char == '.' && isDigit(byteAt(text, start+1)):
+		return s.finish(Number, numberEnd(text, start))
+	case char == '"', char == '\'':
+		return s.finish(String, stringEnd(text, start))
+	case char == '`':
+		return s.template(start+1, TemplateHead, Template)
+	case char == '#':
+		return s.privateName(start)
+	case char == '\\', char >= utf8.RuneSelf:
+		return s.wordOrCharacter(start)
 	default:
-		return s.finish(Punctuator, punctuatorEnd(text, i))
+		return s.finish(Punctuator, punctuatorEnd(text, start))
 	}
 }
 
@@ -80,9 +78,7 @@ func (s *Scanner) RescanTemplate() Kind {
 		return s.kind
 	}
 
-	end, substitution := templateEnd(s.text, s.start+1)
-
-	return s.finish(templateKind(substitution, TemplateMiddle, TemplateTail), end)
+	return s.template(s.start+1, TemplateMiddle, TemplateTail)
 }
 
 func (s *Scanner) Start() int {
@@ -121,20 +117,21 @@ func (s *Scanner) privateName(i int) Kind {
 	return s.finish(PrivateName, identifierEnd(s.text, i+1))
 }
 
-func (s *Scanner) wordOrCharacter(i int) Kind {
-	if identifierStartLen(s.text, i) > 0 {
-		return s.word(identifierEnd(s.text, i))
+func (s *Scanner) wordOrCharacter(pos int) Kind {
+	if identifierStartLen(s.text, pos) > 0 {
+		return s.word(identifierEnd(s.text, pos))
 	}
 
-	_, size := utf8.DecodeRuneInString(s.text[i:])
+	_, size := utf8.DecodeRuneInString(s.text[pos:])
 
-	return s.finish(Punctuator, i+size)
+	return s.finish(Punctuator, pos+size)
 }
 
-func templateKind(substitution bool, open, closed Kind) Kind {
+func (s *Scanner) template(start int, open, closed Kind) Kind {
+	end, substitution := templateEnd(s.text, start)
 	if substitution {
-		return open
+		return s.finish(open, end)
 	}
 
-	return closed
+	return s.finish(closed, end)
 }

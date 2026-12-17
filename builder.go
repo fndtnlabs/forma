@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 const (
@@ -64,7 +64,7 @@ type builder struct {
 }
 
 func newBuilder(source string, dialect *Dialect) *builder {
-	b := &builder{
+	parser := &builder{
 		source:      source,
 		dialect:     dialect,
 		headable:    true,
@@ -72,14 +72,14 @@ func newBuilder(source string, dialect *Dialect) *builder {
 	}
 
 	if dialect.rules != nil {
-		b.rules = *dialect.rules
+		parser.rules = *dialect.rules
 	}
 
-	if b.rules.blocks != nil {
-		b.blocks = b.rules.blocks()
+	if parser.rules.blocks != nil {
+		parser.blocks = parser.rules.blocks()
 	}
 
-	return b
+	return parser
 }
 
 func (b *builder) add(next *token) {
@@ -100,7 +100,7 @@ func (b *builder) add(next *token) {
 		b.addDoctype(next)
 	case tokenBlock:
 		b.addBlock(next)
-	default:
+	case tokenEOF, tokenComment:
 		b.checkMarkupInText(next.Span)
 		b.appendChild(&Comment{Span: next.Span})
 	}
@@ -441,8 +441,8 @@ func (b *builder) addText(text *token) {
 		b.checkTextPosition(text)
 	}
 
-	previous, ok := b.lastChild().(*Text)
-	if !ok || previous.End != text.Start {
+	previous := b.lastText()
+	if previous == nil || previous.End != text.Start {
 		b.appendChild(&Text{Span: text.Span, Text: text.text})
 
 		return
@@ -459,13 +459,18 @@ func (b *builder) addText(text *token) {
 	previous.Text = b.mergedText.String()
 }
 
-func (b *builder) lastChild() Node {
+func (b *builder) lastText() *Text {
 	children := b.children()
 	if children == nil || len(*children) == 0 {
 		return nil
 	}
 
-	return (*children)[len(*children)-1]
+	text, ok := (*children)[len(*children)-1].(*Text)
+	if !ok {
+		return nil
+	}
+
+	return text
 }
 
 func (b *builder) addDoctype(doctype *token) {
@@ -528,15 +533,10 @@ func (b *builder) startTag(open *token) {
 			rendering = b.rendering(b.tagOf(name, open, space))
 		}
 
-		browserName = b.browserName(name, open.name, space)
-
-		if space == htmlNamespace || b.readsAsHTML(b.current(), open.name) {
-			emptied = b.repair(browserName, open)
-			b.trackDocument(browserName)
-		}
+		browserName, emptied = b.repairOpening(open, name, space)
 	}
 
-	b.closeOmittedEnd(open, name, space != htmlNamespace, reported)
+	b.closeOmittedEnd(open, name, space, reported)
 
 	if rendering != RenderedElsewhere {
 		b.checkContent(open.Span)
@@ -545,6 +545,18 @@ func (b *builder) startTag(open *token) {
 	if b.openElement(name, browserName, open, space, rendering) && emptied {
 		b.markClosed(b.top())
 	}
+}
+
+func (b *builder) repairOpening(open *token, name string, space namespace) (string, bool) {
+	browserName := b.browserName(name, open.name, space)
+	if space != htmlNamespace && !b.readsAsHTML(b.current(), open.name) {
+		return browserName, false
+	}
+
+	emptied := b.repair(browserName, open)
+	b.trackDocument(browserName)
+
+	return browserName, emptied
 }
 
 func (b *builder) openFragment(open *token) {
@@ -724,13 +736,13 @@ func (b *builder) frameOf(element *Element, open *token, verbatim bool) *frame {
 		}
 	case PlainText:
 		result.content = readMode{}
-	default:
+	case Normal, Void:
 	}
 
 	return result
 }
 
-func (b *builder) closeOmittedEnd(open *token, name string, foreign bool, reported int) {
+func (b *builder) closeOmittedEnd(open *token, name string, space namespace, reported int) {
 	top := b.top()
 	if top == nil || !top.holdsElement() {
 		return
@@ -738,7 +750,7 @@ func (b *builder) closeOmittedEnd(open *token, name string, foreign bool, report
 
 	ends, parent := &b.dialect.ImpliedEnds, top.element.Name
 	if ends.HTMLNames {
-		if foreign || top.foreign() {
+		if space != htmlNamespace || top.foreign() {
 			return
 		}
 

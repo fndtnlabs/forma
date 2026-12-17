@@ -134,7 +134,7 @@ func (b *builder) settleLexedValue(written *Attribute, value Span) {
 		return
 	}
 
-	written.Value = b.decode(value.Start, value.End, true)
+	written.Value = b.decode(value.Start, value.End, inAttribute)
 }
 
 func (b *builder) reportNulls() {
@@ -179,7 +179,7 @@ func (b *builder) textRun(content readMode) token {
 
 	text := b.source[start:b.pos]
 	if content.references {
-		text = b.decode(start, b.pos, false)
+		text = b.decode(start, b.pos, inText)
 	}
 
 	return token{Span: Span{start, b.pos}, kind: tokenText, text: text}
@@ -397,13 +397,7 @@ func (b *builder) readAttributes(result *token, comments bool) {
 	var keys map[string]bool
 
 	for separated := true; ; {
-		separated = b.skipTagSpace() || separated
-
-		if comments && b.tagComment(result) {
-			separated = true
-
-			continue
-		}
+		separated = b.skipAttributeSeparators(result, comments) || separated
 
 		if b.closesTag(result) {
 			result.End = b.pos
@@ -411,12 +405,7 @@ func (b *builder) readAttributes(result *token, comments bool) {
 			return
 		}
 
-		if b.peek(0) == '/' {
-			if b.pos+1 < len(b.source) {
-				b.report(b.pos, b.pos+1, ErrUnexpectedSolidusInTag)
-			}
-
-			b.pos++
+		if b.skipUnexpectedSolidus() {
 			separated = true
 
 			continue
@@ -429,6 +418,32 @@ func (b *builder) readAttributes(result *token, comments bool) {
 		result.attributes, keys = b.addAttribute(result.attributes, keys)
 		separated = false
 	}
+}
+
+func (b *builder) skipAttributeSeparators(result *token, comments bool) bool {
+	skipped := b.skipTagSpace()
+
+	for comments && b.tagComment(result) {
+		b.skipTagSpace()
+
+		skipped = true
+	}
+
+	return skipped
+}
+
+func (b *builder) skipUnexpectedSolidus() bool {
+	if b.peek(0) != '/' {
+		return false
+	}
+
+	if b.pos+1 < len(b.source) {
+		b.report(b.pos, b.pos+1, ErrUnexpectedSolidusInTag)
+	}
+
+	b.pos++
+
+	return true
 }
 
 func (b *builder) tagComment(result *token) bool {

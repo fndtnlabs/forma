@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 const (
@@ -172,34 +172,40 @@ func TestGoldens(t *testing.T) {
 		t.Run(strings.TrimSuffix(path, ".txtar"), func(t *testing.T) {
 			t.Parallel()
 
-			preset, ok := dialects()[filepath.Base(filepath.Dir(path))]
-			if !ok {
-				t.Fatalf("%s is in no dialect directory", path)
-			}
-
-			file := readGolden(t, path)
-			document := forma.Parse(file.input(), preset())
-			checkDocument(t, document)
-
-			tree, errors := outline(document), errorList(document)
-
-			if *update {
-				file.set("tree", tree)
-				file.set("errors", errors)
-
-				writeTestdata(t, path, file.format())
-
-				return
-			}
-
-			if tree != file.sections["tree"] {
-				t.Errorf("tree differs\n--- want\n%s--- got\n%s", file.sections["tree"], tree)
-			}
-
-			if errors != file.sections["errors"] {
-				t.Errorf("errors differ\n--- want\n%s--- got\n%s", file.sections["errors"], errors)
-			}
+			checkGolden(t, path)
 		})
+	}
+}
+
+func checkGolden(t *testing.T, path string) {
+	t.Helper()
+
+	preset, ok := dialects()[filepath.Base(filepath.Dir(path))]
+	if !ok {
+		t.Fatalf("%s is in no dialect directory", path)
+	}
+
+	file := readGolden(t, path)
+	document := forma.Parse(file.input(), preset())
+	checkDocument(t, document)
+
+	tree, errors := outline(document), errorList(document)
+
+	if *update {
+		file.set("tree", tree)
+		file.set("errors", errors)
+
+		writeTestdata(t, path, file.format())
+
+		return
+	}
+
+	if tree != file.sections["tree"] {
+		t.Errorf("tree differs\n--- want\n%s--- got\n%s", file.sections["tree"], tree)
+	}
+
+	if errors != file.sections["errors"] {
+		t.Errorf("errors differ\n--- want\n%s--- got\n%s", file.sections["errors"], errors)
 	}
 }
 
@@ -360,6 +366,7 @@ func writeExpression(
 
 func contentNames() map[forma.Content]string {
 	return map[forma.Content]string{
+		forma.Normal:           "normal",
 		forma.Void:             "void",
 		forma.RawText:          "raw-text",
 		forma.EscapableRawText: "escapable-raw-text",

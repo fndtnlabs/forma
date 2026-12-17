@@ -22,19 +22,19 @@ func Parse(source string, dialect *Dialect) *Document {
 		dialect = &Dialect{}
 	}
 
-	b := newBuilder(source, dialect)
-	b.reportNulls()
-	b.skipByteOrderMark()
-	b.frontmatter()
-	b.run()
+	parser := newBuilder(source, dialect)
+	parser.reportNulls()
+	parser.skipByteOrderMark()
+	parser.frontmatter()
+	parser.run()
 
-	if b.expressions.settle != nil {
-		b.expressions.settle(b)
+	if parser.expressions.settle != nil {
+		parser.expressions.settle(parser)
 	}
 
-	slices.SortStableFunc(b.errors, func(left, right Error) int {
+	slices.SortStableFunc(parser.errors, func(left, right Error) int {
 		return cmp.Compare(left.Start, right.Start)
 	})
 
-	return &Document{Source: source, Dialect: dialect, Roots: b.roots, Errors: b.errors}
+	return &Document{Source: source, Dialect: dialect, Roots: parser.roots, Errors: parser.errors}
 }

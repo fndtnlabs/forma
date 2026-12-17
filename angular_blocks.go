@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 const (
@@ -84,14 +84,15 @@ func angularBlockNames() []string {
 	}
 }
 
-func opensAngularBlock(b *builder) bool {
-	switch b.peek(0) {
+func opensAngularBlock(parser *builder) bool {
+	switch parser.peek(0) {
 	case '@':
-		return angularBlockAhead(b, b.pos) || strings.HasPrefix(b.source[b.pos:], letOpen)
+		return angularBlockAhead(parser, parser.pos) ||
+			strings.HasPrefix(parser.source[parser.pos:], letOpen)
 	case '}':
 		return true
 	case '{':
-		return b.peek(1) != '{'
+		return parser.peek(1) != '{'
 	default:
 		return false
 	}
@@ -127,72 +128,72 @@ func quoteEnd(text string, open int) int {
 	return len(text)
 }
 
-func angularBlockToken(b *builder) token {
-	start := b.pos
+func angularBlockToken(parser *builder) token {
+	start := parser.pos
 
 	switch {
-	case b.peek(0) == '}':
-		b.pos++
+	case parser.peek(0) == '}':
+		parser.pos++
 
 		return token{
-			Span: Span{start, b.pos},
+			Span: Span{start, parser.pos},
 			kind: tokenBlock,
 			block: &blockTag{
 				role:     blockEnd,
 				nameSpan: Span{start, start},
 			},
 		}
-	case b.peek(0) == '{':
-		return icuToken(b)
-	case strings.HasPrefix(b.source[b.pos:], letOpen):
-		return letToken(b)
+	case parser.peek(0) == '{':
+		return icuToken(parser)
+	case strings.HasPrefix(parser.source[parser.pos:], letOpen):
+		return letToken(parser)
 	default:
-		return angularBlockTag(b)
+		return angularBlockTag(parser)
 	}
 }
 
-func angularBlockTag(b *builder) token {
-	start := b.pos
+func angularBlockTag(parser *builder) token {
+	start := parser.pos
 	tag := &blockTag{role: blockOpen}
-	next := angularBlockName(b, tag, start+len("@"))
+	next := angularBlockName(parser, tag, start+len("@"))
 	end := tag.nameSpan.End
 	tag.header = Span{end, end}
 
-	if b.byteAt(next) == '(' {
-		closed, ok := angularParameters(b, tag, next+len("("))
+	if parser.byteAt(next) == '(' {
+		closed, ok := angularParameters(parser, tag, next+len("("))
 		if !ok {
-			b.report(start, len(b.source), ErrEOFInExpression)
+			parser.report(start, len(parser.source), ErrEOFInExpression)
 
-			return incompleteTag(b, tag, start, len(b.source))
+			return incompleteTag(parser, tag, start, len(parser.source))
 		}
 
 		end = closed
-		next = b.afterSpace(end, isAngularSpace)
+		next = parser.afterSpace(end, isAngularSpace)
 	}
 
-	if !angularBody(b, tag, end, next) {
-		b.report(start, end, ErrInvalidBlockTag)
+	if !angularBody(parser, tag, end, next) {
+		parser.report(start, end, ErrInvalidBlockTag)
 
-		return incompleteTag(b, tag, start, end)
+		return incompleteTag(parser, tag, start, end)
 	}
 
-	if b.declaresBranch(tag.name) && !brokenName(b, tag) {
+	if parser.declaresBranch(tag.name) && !brokenName(parser, tag) {
 		tag.role = blockBranch
 	}
 
-	return token{Span: Span{start, b.pos}, kind: tokenBlock, block: tag}
+	return token{Span: Span{start, parser.pos}, kind: tokenBlock, block: tag}
 }
 
-func angularBody(b *builder, tag *blockTag, end, next int) bool {
+func angularBody(parser *builder, tag *blockTag, end, next int) bool {
 	switch {
-	case tag.name == neverBlock && b.byteAt(next) == ';':
+	case tag.name == neverBlock && parser.byteAt(next) == ';':
 		tag.void = true
-		b.pos = next + len(";")
-	case b.byteAt(next) == '{':
-		b.pos = next + len("{")
-	case (tag.name == caseBlock || tag.name == defaultBlock) && angularBlockAhead(b, next):
+		parser.pos = next + len(";")
+	case parser.byteAt(next) == '{':
+		parser.pos = next + len("{")
+	case (tag.name == caseBlock || tag.name == defaultBlock) && angularBlockAhead(parser, next):
 		tag.void = true
-		b.pos = end
+		parser.pos = end
 	default:
 		return false
 	}
@@ -207,24 +208,24 @@ func incompleteTag(b *builder, tag *blockTag, start, end int) token {
 	return token{Span: Span{start, end}, kind: tokenBlock, block: tag}
 }
 
-func angularBlockName(b *builder, tag *blockTag, start int) int {
+func angularBlockName(parser *builder, tag *blockTag, start int) int {
 	end, named := start, false
 
-	for end < len(b.source) {
-		width := b.spaceWidth(end, isAngularSpace)
+	for end < len(parser.source) {
+		width := parser.spaceWidth(end, isAngularSpace)
 
 		switch {
 		case width > 0 && named:
 			end += width
-		case width == 0 && (isAlphanumeric(b.source[end]) || b.source[end] == '_'):
+		case width == 0 && (isAlphanumeric(parser.source[end]) || parser.source[end] == '_'):
 			named = true
 			end++
 		default:
-			return nameBlock(b, tag, start, end)
+			return nameBlock(parser, tag, start, end)
 		}
 	}
 
-	return nameBlock(b, tag, start, end)
+	return nameBlock(parser, tag, start, end)
 }
 
 func nameBlock(b *builder, tag *blockTag, start, end int) int {
@@ -248,25 +249,26 @@ func brokenName(b *builder, tag *blockTag) bool {
 }
 
 func skipParameterSpace(b *builder, offset int) int {
-	for offset < len(b.source) && (b.spaceWidth(offset, isAngularSpace) > 0 || b.source[offset] == ';') {
+	for offset < len(b.source) &&
+		(b.spaceWidth(offset, isAngularSpace) > 0 || b.source[offset] == ';') {
 		offset += max(1, b.spaceWidth(offset, isAngularSpace))
 	}
 
 	return offset
 }
 
-func angularParameters(b *builder, tag *blockTag, start int) (int, bool) {
-	offset := skipParameterSpace(b, start)
+func angularParameters(parser *builder, tag *blockTag, start int) (int, bool) {
+	offset := skipParameterSpace(parser, start)
 
-	for offset < len(b.source) && b.source[offset] != ')' {
-		offset = skipParameterSpace(b, parameterEnd(b, offset))
+	for offset < len(parser.source) && parser.source[offset] != ')' {
+		offset = skipParameterSpace(parser, parameterEnd(parser, offset))
 	}
 
-	if offset >= len(b.source) {
-		return len(b.source), false
+	if offset >= len(parser.source) {
+		return len(parser.source), false
 	}
 
-	header := b.trimmed(Span{start, offset}, isAngularSpace)
+	header := parser.trimmed(Span{start, offset}, isAngularSpace)
 	if header.Start < header.End {
 		tag.header = header
 	}
@@ -317,8 +319,8 @@ func toggledQuote(quote, character byte) byte {
 	}
 }
 
-func letToken(b *builder) token {
-	start := b.pos
+func letToken(parser *builder) token {
+	start := parser.pos
 	offset := start + len(letOpen)
 	tag := &blockTag{
 		role:     blockOpen,
@@ -328,28 +330,28 @@ func letToken(b *builder) token {
 		header:   Span{offset, offset},
 	}
 
-	if b.spaceWidth(offset, isAngularSpace) == 0 {
-		return incompleteLet(b, tag, start, offset)
+	if parser.spaceWidth(offset, isAngularSpace) == 0 {
+		return incompleteLet(parser, tag, start, offset)
 	}
 
-	name := b.afterSpace(offset, isAngularSpace)
+	name := parser.afterSpace(offset, isAngularSpace)
 
-	offset = b.afterSpace(letNameEnd(b, name), isAngularSpace)
-	if b.byteAt(offset) != '=' {
-		return incompleteLet(b, tag, start, offset)
+	offset = parser.afterSpace(letNameEnd(parser, name), isAngularSpace)
+	if parser.byteAt(offset) != '=' {
+		return incompleteLet(parser, tag, start, offset)
 	}
 
-	value := b.afterSpace(offset+len("="), isAngularLineSpace)
+	value := parser.afterSpace(offset+len("="), isAngularLineSpace)
 
-	offset = letValueEnd(b, value)
-	if b.byteAt(offset) != ';' {
-		return incompleteLet(b, tag, start, offset)
+	offset = letValueEnd(parser, value)
+	if parser.byteAt(offset) != ';' {
+		return incompleteLet(parser, tag, start, offset)
 	}
 
-	tag.header = b.trimmed(Span{name, offset}, isAngularSpace)
-	b.pos = offset + len(";")
+	tag.header = parser.trimmed(Span{name, offset}, isAngularSpace)
+	parser.pos = offset + len(";")
 
-	return token{Span: Span{start, b.pos}, kind: tokenBlock, block: tag}
+	return token{Span: Span{start, parser.pos}, kind: tokenBlock, block: tag}
 }
 
 func incompleteLet(b *builder, tag *blockTag, start, end int) token {
@@ -372,16 +374,16 @@ func isAngularLineSpace(character rune) bool {
 	return character != '\n' && character != '\r' && isAngularSpace(character)
 }
 
-func letValueEnd(b *builder, offset int) int {
-	for offset < len(b.source) && b.source[offset] != ';' {
-		if quote := b.source[offset]; strings.IndexByte(angularQuotes, quote) >= 0 {
-			offset = quoteEnd(b.source, offset)
+func letValueEnd(parser *builder, offset int) int {
+	for offset < len(parser.source) && parser.source[offset] != ';' {
+		if quote := parser.source[offset]; strings.IndexByte(angularQuotes, quote) >= 0 {
+			offset = quoteEnd(parser.source, offset)
 		}
 
 		offset++
 	}
 
-	return min(offset, len(b.source))
+	return min(offset, len(parser.source))
 }
 
 func icuToken(b *builder) token {
@@ -402,81 +404,81 @@ func icuToken(b *builder) token {
 	}
 }
 
-func icuMessage(b *builder, start int) (Branch, bool) {
-	end := len(b.source)
+func icuMessage(parser *builder, start int) (Branch, bool) {
+	end := len(parser.source)
 	branch := Branch{
 		Span:     Span{start, end},
 		NameSpan: Span{end, end},
 		OpenEnd:  end,
 	}
 
-	switchEnd := strings.IndexByte(b.source[start:], ',')
+	switchEnd := strings.IndexByte(parser.source[start:], ',')
 	if switchEnd < 0 {
-		branch.Header = b.header(Span{start + len("{"), end}, isAngularSpace)
-		b.report(start, end, ErrInvalidBlockTag)
+		branch.Header = parser.header(Span{start + len("{"), end}, isAngularSpace)
+		parser.report(start, end, ErrInvalidBlockTag)
 
 		return branch, true
 	}
 
 	switchEnd += start
-	typeStart := b.afterSpace(switchEnd+len(","), isAngularSpace)
+	typeStart := parser.afterSpace(switchEnd+len(","), isAngularSpace)
 
-	typeEnd := strings.IndexByte(b.source[typeStart:], ',')
+	typeEnd := strings.IndexByte(parser.source[typeStart:], ',')
 	if typeEnd < 0 {
 		typeEnd = end - typeStart
 	}
 
 	typeName := Span{typeStart, typeStart + typeEnd}
-	branch.NameSpan = b.trimmed(typeName, isAngularSpace)
-	branch.Name = strings.Join(strings.Fields(b.slice(branch.NameSpan)), " ")
+	branch.NameSpan = parser.trimmed(typeName, isAngularSpace)
+	branch.Name = strings.Join(strings.Fields(parser.slice(branch.NameSpan)), " ")
 
-	branch.Header = b.trimmed(Span{start + len("{"), switchEnd}, isAngularSpace)
+	branch.Header = parser.trimmed(Span{start + len("{"), switchEnd}, isAngularSpace)
 	if branch.Header.Start == branch.Header.End {
 		branch.Header = Span{branch.NameSpan.End, branch.NameSpan.End}
 	}
 
 	if typeStart+typeEnd == end {
-		b.report(start, end, ErrInvalidBlockTag)
+		parser.report(start, end, ErrInvalidBlockTag)
 
 		return branch, true
 	}
 
 	branch.OpenEnd = typeStart + typeEnd + len(",")
-	branch.End = icuCases(b, &branch)
+	branch.End = icuCases(parser, &branch)
 
 	return branch, false
 }
 
-func icuCases(b *builder, message *Branch) int {
+func icuCases(parser *builder, message *Branch) int {
 	for offset := message.OpenEnd; ; {
-		offset = b.afterSpace(offset, isAngularSpace)
+		offset = parser.afterSpace(offset, isAngularSpace)
 
 		switch {
-		case offset >= len(b.source):
-			b.report(message.Start, message.OpenEnd, ErrMissingEndTag)
+		case offset >= len(parser.source):
+			parser.report(message.Start, message.OpenEnd, ErrMissingEndTag)
 
-			return len(b.source)
-		case b.source[offset] == '}':
+			return len(parser.source)
+		case parser.source[offset] == '}':
 			message.EndTag = &Span{offset, offset + len("}")}
 
 			return message.EndTag.End
-		case breaksICU(b, offset):
-			b.report(offset, offset+1, ErrInvalidBlockTag)
+		case breaksICU(parser, offset):
+			parser.report(offset, offset+1, ErrInvalidBlockTag)
 
 			return offset
 		default:
 		}
 
-		open := strings.IndexByte(b.source[offset:], '{')
+		open := strings.IndexByte(parser.source[offset:], '{')
 		if open < 0 {
-			b.report(offset, len(b.source), ErrInvalidBlockTag)
+			parser.report(offset, len(parser.source), ErrInvalidBlockTag)
 
-			return len(b.source)
+			return len(parser.source)
 		}
 
-		icuCase, ok := icuCase(b, Span{offset, offset + open})
+		icuCase, ok := icuCase(parser, Span{offset, offset + open})
 		if !ok {
-			return len(b.source)
+			return len(parser.source)
 		}
 
 		message.Children = append(message.Children, icuCase)
@@ -484,29 +486,30 @@ func icuCases(b *builder, message *Branch) int {
 	}
 }
 
-func breaksICU(b *builder, offset int) bool {
-	switch b.source[offset] {
+func breaksICU(parser *builder, offset int) bool {
+	switch parser.source[offset] {
 	case '<':
 		return true
 	case '{':
-		return b.byteAt(offset+1) != '{'
+		return parser.byteAt(offset+1) != '{'
 	default:
-		return strings.HasPrefix(b.source[offset:], letOpen) || angularBlockAhead(b, offset)
+		return strings.HasPrefix(parser.source[offset:], letOpen) ||
+			angularBlockAhead(parser, offset)
 	}
 }
 
-func icuCase(b *builder, value Span) (*Block, bool) {
-	name := b.trimmed(value, jsscan.IsSpace)
+func icuCase(parser *builder, value Span) (*Block, bool) {
+	name := parser.trimmed(value, jsscan.IsSpace)
 	branch := Branch{
-		Span:     Span{value.Start, len(b.source)},
-		Name:     strings.Join(strings.Fields(b.slice(name)), " "),
+		Span:     Span{value.Start, len(parser.source)},
+		Name:     strings.Join(strings.Fields(parser.slice(name)), " "),
 		NameSpan: name,
 		Header:   Span{name.End, name.End},
 		OpenEnd:  value.End + len("{"),
 	}
 
-	children, ok := b.nested(value.Start, true, func() {
-		readCase(b, &branch)
+	children, ok := parser.nested(value.Start, true, func() {
+		readCase(parser, &branch)
 	})
 	if !ok {
 		return nil, false
@@ -517,50 +520,50 @@ func icuCase(b *builder, value Span) (*Block, bool) {
 	return &Block{Span: branch.Span, Name: branch.Name, Branches: []Branch{branch}}, true
 }
 
-func readCase(b *builder, branch *Branch) {
-	b.pos = b.afterSpace(branch.OpenEnd, isAngularSpace)
-	if b.pos > branch.OpenEnd {
-		b.appendChild(
+func readCase(parser *builder, branch *Branch) {
+	parser.pos = parser.afterSpace(branch.OpenEnd, isAngularSpace)
+	if parser.pos > branch.OpenEnd {
+		parser.appendChild(
 			&Text{
-				Span: Span{branch.OpenEnd, b.pos},
-				Text: b.source[branch.OpenEnd:b.pos],
+				Span: Span{branch.OpenEnd, parser.pos},
+				Text: parser.source[branch.OpenEnd:parser.pos],
 			},
 		)
 	}
 
 	for {
-		next := b.next(b.mode())
+		next := parser.next(parser.mode())
 
 		switch {
 		case next.kind == tokenEOF:
-			b.finish()
-			b.report(branch.Start, branch.OpenEnd, ErrMissingEndTag)
+			parser.finish()
+			parser.report(branch.Start, branch.OpenEnd, ErrMissingEndTag)
 
 			return
 		case next.kind == tokenBlock && next.block.role == blockEnd:
 			branch.EndTag = &Span{next.Start, next.End}
 			branch.End = next.End
-			b.popInside(-1, *branch.EndTag)
+			parser.popInside(-1, *branch.EndTag)
 
 			return
 		default:
-			b.add(&next)
+			parser.add(&next)
 		}
 	}
 }
 
-func (branches *adjacentBranches) check(b *builder, tag *blockTag, at Span) {
+func (branches *adjacentBranches) check(parser *builder, tag *blockTag, span Span) {
 	if tag.role == blockEnd {
 		return
 	}
 
 	tag.checked = true
-	tag.lenient = tag.incomplete || unchecked(b)
+	tag.lenient = tag.incomplete || unchecked(parser)
 	checked := !tag.lenient
 
-	if tag.role == blockBranch && !branches.continues(b, tag) {
+	if tag.role == blockBranch && !branches.continues(parser, tag) {
 		if checked {
-			b.report(at.Start, at.End, ErrMisplacedBranch)
+			parser.report(span.Start, span.End, ErrMisplacedBranch)
 		}
 
 		tag.role = blockOpen
@@ -568,8 +571,8 @@ func (branches *adjacentBranches) check(b *builder, tag *blockTag, at Span) {
 		return
 	}
 
-	if checked && !misplacedAngularTag(b, tag, at) {
-		checkAngularPlacement(b, tag, at)
+	if checked && !misplacedAngularTag(parser, tag, span) {
+		checkAngularPlacement(parser, tag, span)
 	}
 }
 
@@ -579,15 +582,15 @@ func (branches *adjacentBranches) continues(b *builder, tag *blockTag) bool {
 	return open != nil && open == b.top() && b.kindOf(open.block.Name).branch(tag.name) != nil
 }
 
-func (branches *adjacentBranches) add(b *builder, tag *blockTag, at Span) bool {
+func (branches *adjacentBranches) add(parser *builder, tag *blockTag, span Span) bool {
 	switch {
 	case tag.built != nil:
-		b.checkContent(at)
-		b.appendChild(tag.built)
+		parser.checkContent(span)
+		parser.appendChild(tag.built)
 
 		return true
 	case tag.role == blockEnd:
-		branches.closeBranch(b, at)
+		branches.closeBranch(parser, span)
 
 		return true
 	case tag.role == blockBranch:
@@ -600,26 +603,26 @@ func (branches *adjacentBranches) add(b *builder, tag *blockTag, at Span) bool {
 	}
 }
 
-func (branches *adjacentBranches) closeBranch(b *builder, at Span) {
-	index := b.openBlockIndex("")
+func (branches *adjacentBranches) closeBranch(parser *builder, span Span) {
+	index := parser.openBlockIndex("")
 	if index < 0 {
-		b.report(at.Start, at.End, ErrEndTagWithoutOpenBlock)
+		parser.report(span.Start, span.End, ErrEndTagWithoutOpenBlock)
 
 		return
 	}
 
-	b.popInside(index, at)
+	parser.popInside(index, span)
 
-	endTag := at
-	top := b.top()
+	endTag := span
+	top := parser.top()
 
-	if kind := b.kindOf(top.block.Name); kind == nil || len(kind.branches) == 0 {
-		b.pop(at.End, &endTag)
+	if kind := parser.kindOf(top.block.Name); kind == nil || len(kind.branches) == 0 {
+		parser.pop(span.End, &endTag)
 
 		return
 	}
 
-	closeBlock(top.block, at.End, &endTag)
+	closeBlock(top.block, span.End, &endTag)
 	branches.awaiting = top
 }
 
@@ -627,36 +630,36 @@ func (branches *adjacentBranches) awaits(b *builder) bool {
 	return branches.awaiting != nil && branches.awaiting == b.top()
 }
 
-func (branches *adjacentBranches) hold(b *builder, next *token) bool {
+func (branches *adjacentBranches) hold(parser *builder, next *token) bool {
 	switch {
 	case next.kind == tokenComment || next.kind == tokenText && isBlank(next.text):
 		branches.held = append(branches.held, *next)
 
 		return true
 	case next.kind == tokenBlock && next.block.role == blockBranch &&
-		b.kindOf(branches.awaiting.block.Name).branch(next.block.name) != nil:
+		parser.kindOf(branches.awaiting.block.Name).branch(next.block.name) != nil:
 		return false
 	default:
-		branches.settle(b)
+		branches.settle(parser)
 
 		return false
 	}
 }
 
-func (branches *adjacentBranches) settle(b *builder) bool {
+func (branches *adjacentBranches) settle(parser *builder) bool {
 	open := branches.awaiting
-	if open == nil || open != b.top() {
+	if open == nil || open != parser.top() {
 		return false
 	}
 
 	last := open.block.Branches[len(open.block.Branches)-1]
-	b.pop(last.End, last.EndTag)
+	parser.pop(last.End, last.EndTag)
 
 	held := branches.held
 	branches.awaiting = nil
 
 	for index := range held {
-		b.add(&held[index])
+		parser.add(&held[index])
 	}
 
 	branches.held = held[:0]
@@ -714,14 +717,14 @@ func knowsAngularBlock(b *builder, tag *blockTag) bool {
 	return b.kindOf(tag.name) != nil && !brokenName(b, tag)
 }
 
-func checkSwitchCase(b *builder, tag *blockTag, at Span) {
-	if !inSwitch(b) {
-		b.report(at.Start, at.End, ErrMisplacedBlock)
+func checkSwitchCase(parser *builder, tag *blockTag, span Span) {
+	if !inSwitch(parser) {
+		parser.report(span.Start, span.End, ErrMisplacedBlock)
 
 		return
 	}
 
-	cases := switchCases(b.top().block)
+	cases := switchCases(parser.top().block)
 	ends := slices.ContainsFunc(cases, func(previous *Block) bool {
 		return previous.Name == neverBlock
 	})
@@ -730,12 +733,12 @@ func checkSwitchCase(b *builder, tag *blockTag, at Span) {
 	})
 
 	if ends || tag.name != caseBlock && defaults {
-		b.report(at.Start, at.End, ErrDuplicateBranch)
+		parser.report(span.Start, span.End, ErrDuplicateBranch)
 	}
 
 	if last := len(cases) - 1; tag.name == neverBlock && last >= 0 && cases[last].Void &&
 		cases[last].Name != neverBlock {
-		b.report(at.Start, at.End, ErrInvalidBlockTag)
+		parser.report(span.Start, span.End, ErrInvalidBlockTag)
 	}
 }
 

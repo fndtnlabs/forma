@@ -16,6 +16,7 @@ func (span Span) Bounds() Span {
 // Node is a node of the tree: *[Element], *[Block], *[Text], *[Expression], *[Comment],
 // *[Doctype] or *[Frontmatter].
 type Node interface {
+	// Bounds returns the span of source the node covers.
 	Bounds() Span
 	node()
 }
@@ -215,24 +216,25 @@ func (document *Document) Elements() iter.Seq[*Element] {
 
 func yieldElements(nodes []Node, yield func(*Element) bool) bool {
 	for _, node := range nodes {
-		switch current := node.(type) {
-		case *Element:
-			if !yieldElement(current, yield) {
-				return false
-			}
-		case *Block:
-			if !yieldBranchElements(current, yield) {
-				return false
-			}
-		case *Expression:
-			if !yieldElements(current.Children, yield) {
-				return false
-			}
-		default:
+		if !yieldNodeElements(node, yield) {
+			return false
 		}
 	}
 
 	return true
+}
+
+func yieldNodeElements(node Node, yield func(*Element) bool) bool {
+	switch current := node.(type) {
+	case *Element:
+		return yieldElement(current, yield)
+	case *Block:
+		return yieldBranchElements(current, yield)
+	case *Expression:
+		return yieldElements(current.Children, yield)
+	default:
+		return true
+	}
 }
 
 func yieldElement(element *Element, yield func(*Element) bool) bool {

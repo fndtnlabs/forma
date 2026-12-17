@@ -12,11 +12,12 @@ A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup. It builds th
 
 ## Commands
 
-- Finish only when `just ready` and `GOTOOLCHAIN=go1.26.0 go test ./...` pass; `go.mod` targets Go 1.26, so use no newer API.
-- Run golangci-lint with `--allow-parallel-runners`; without it, it refuses to start beside another instance.
+- Finish only when `task ready` and `GOTOOLCHAIN=go1.26.0 go test ./...` pass; `go.mod` targets Go 1.26, so use no newer API.
+- The shared tasks (`lint-config`, `fmt`, `lint`, `test`, `ready`) come from the `fndtnlabs/ci` release that `Taskfile.yml` includes, pinned by its checksum; the Taskfile adds `build`, `fuzz` and `bench`.
+- `.golangci.yml` is generated: `task lint-config` merges that release's `base.yml` with `.golangci.local.yml`, and `lint` and `fmt` run it first. Change the local file, never the generated one, and commit both.
 - One golden: `go test -run 'TestGoldens/^<dialect>$/^<name>$' .`. Add `-update` to rewrite it from the code's output, then read the `testdata/` diff before keeping it.
 - `go test -run TestTokenizerConformance -update .` rewrites `testdata/conformance/divergences.txt`; a new `unexplained` entry fails until you write its reason.
-- `just bench`: allocations per file must not rise.
+- `task bench`: allocations per file must not rise.
 
 ## Architecture
 

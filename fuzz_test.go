@@ -3,7 +3,7 @@ package forma_test
 import (
 	"testing"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 func FuzzParse(f *testing.F) {

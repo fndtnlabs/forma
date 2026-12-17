@@ -13,7 +13,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 const (
@@ -208,13 +208,14 @@ func isNoncharacter(point rune) bool {
 
 func hasLoneSurrogate(text string) bool {
 	for index := 0; index < len(text); index++ {
-		point, ok := codePointAt(text, index)
-		if !ok || !utf16.IsSurrogate(point) {
+		point, escaped := codePointAt(text, index)
+		if !escaped || !utf16.IsSurrogate(point) {
 			continue
 		}
 
-		low, ok := codePointAt(text, index+len(`\uHHHH`))
-		if point >= 0xdc00 || !ok || utf16.DecodeRune(point, low) == unicode.ReplacementChar {
+		low, lowEscaped := codePointAt(text, index+len(`\uHHHH`))
+		if point >= 0xdc00 || !lowEscaped ||
+			utf16.DecodeRune(point, low) == unicode.ReplacementChar {
 			return true
 		}
 

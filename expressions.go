@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 type expressionSyntax struct {
@@ -102,6 +102,8 @@ type codeState struct {
 	inContent  bool
 	markupLed  bool
 	textAfter  bool
+
+	templateValue bool
 }
 
 type markupExpression struct {
@@ -125,7 +127,16 @@ func (state *codeState) track(s *jsscan.Scanner, kind jsscan.Kind) (jsscan.Kind,
 		state.templates = append(state.templates, true)
 	case jsscan.Punctuator:
 		return state.trackPunctuator(s)
-	default:
+	case jsscan.EOF,
+		jsscan.Identifier,
+		jsscan.PrivateName,
+		jsscan.Keyword,
+		jsscan.Number,
+		jsscan.String,
+		jsscan.Template,
+		jsscan.TemplateMiddle,
+		jsscan.TemplateTail,
+		jsscan.RegExp:
 	}
 
 	return kind, false
@@ -146,9 +157,10 @@ func (state *codeState) endsOperand(kind jsscan.Kind, text string) bool {
 		return true
 	case jsscan.Punctuator:
 		return state.punctuatorEndsOperand(text)
-	default:
-		return false
+	case jsscan.EOF, jsscan.TemplateHead, jsscan.TemplateMiddle:
 	}
+
+	return false
 }
 
 func (state *codeState) punctuatorEndsOperand(text string) bool {
@@ -166,9 +178,18 @@ func isName(kind jsscan.Kind) bool {
 	switch kind {
 	case jsscan.Identifier, jsscan.PrivateName, jsscan.Keyword:
 		return true
-	default:
-		return false
+	case jsscan.EOF,
+		jsscan.Number,
+		jsscan.String,
+		jsscan.Template,
+		jsscan.TemplateHead,
+		jsscan.TemplateMiddle,
+		jsscan.TemplateTail,
+		jsscan.RegExp,
+		jsscan.Punctuator:
 	}
+
+	return false
 }
 
 func isLiteralKeyword(word string) bool {
@@ -194,7 +215,7 @@ func isPunctuator(s *jsscan.Scanner, kind jsscan.Kind, text string) bool {
 }
 
 func (b *builder) braces(start int) *Expression {
-	return b.scanCode(start, start+len("{"), false)
+	return b.scanCode(start, start+len("{"))
 }
 
 func (b *builder) codeScanner() *jsscan.Scanner {
@@ -205,14 +226,26 @@ func (b *builder) codeScanner() *jsscan.Scanner {
 	return b.scanner
 }
 
-func (b *builder) scanCode(start, from int, template bool) *Expression {
-	s := b.codeScanner()
-	s.Reset(from)
-
+func (b *builder) scanCode(start, from int) *Expression {
 	state := b.newCodeState(Span{start, len(b.source)}, Span{from, len(b.source)})
 
+	return b.readCode(&state)
+}
+
+func (b *builder) templateValue(start int) *Expression {
+	state := b.newCodeState(Span{start, len(b.source)}, Span{start, len(b.source)})
+	state.templateValue = true
+
+	return b.readCode(&state)
+}
+
+func (b *builder) readCode(state *codeState) *Expression {
+	start := state.expression.Start
+	scanner := b.codeScanner()
+	scanner.Reset(state.expression.Code.Start)
+
 	for {
-		kind := s.Scan()
+		kind := scanner.Scan()
 		if kind == jsscan.EOF {
 			b.report(start, len(b.source), ErrEOFInExpression)
 			b.pos = len(b.source)
@@ -220,21 +253,21 @@ func (b *builder) scanCode(start, from int, template bool) *Expression {
 			return state.settle()
 		}
 
-		b.checkEncoding(s, kind)
+		b.checkEncoding(scanner, kind)
 
-		if isPunctuator(s, kind, "<") && b.readAngle(s, &state) {
+		if isPunctuator(scanner, kind, "<") && b.readAngle(scanner, state) {
 			continue
 		}
 
-		kind, closed := state.track(s, kind)
+		kind, closed := state.track(scanner, kind)
 		if closed {
-			return b.closeCode(s, &state, s.Start())
+			return b.closeCode(scanner, state, scanner.Start())
 		}
 
-		state.count(s, kind)
+		state.count(scanner, kind)
 
-		if template && state.endsTemplate(kind) {
-			return b.closeCode(s, &state, s.End())
+		if state.endsTemplateValue(kind) {
+			return b.closeCode(scanner, state, scanner.End())
 		}
 	}
 }
@@ -254,25 +287,25 @@ func (b *builder) codeValue(opener byte) *Expression {
 		return b.braces(b.pos)
 	}
 
-	return b.scanCode(b.pos, b.pos, true)
+	return b.templateValue(b.pos)
 }
 
 func (b *builder) fenceAfter(from int) int {
-	s := b.codeScanner()
-	s.Reset(from)
+	scanner := b.codeScanner()
+	scanner.Reset(from)
 
 	var state codeState
 
-	for kind := s.Scan(); kind != jsscan.EOF; kind = s.Scan() {
-		if start := s.Start(); b.startsLine(start) &&
+	for kind := scanner.Scan(); kind != jsscan.EOF; kind = scanner.Scan() {
+		if start := scanner.Start(); b.startsLine(start) &&
 			strings.HasPrefix(b.source[start:], frontmatterFence) {
 			return start
 		}
 
-		b.checkEncoding(s, kind)
+		b.checkEncoding(scanner, kind)
 
-		kind, _ = state.track(s, kind)
-		state.advance(s, kind)
+		kind, _ = state.track(scanner, kind)
+		state.advance(scanner, kind)
 	}
 
 	return -1
@@ -300,8 +333,8 @@ func (b *builder) closeCode(s *jsscan.Scanner, state *codeState, codeEnd int) *E
 	return state.settle()
 }
 
-func (b *builder) nest(s *jsscan.Scanner, state *codeState) {
-	start := s.Start()
+func (b *builder) nest(scanner *jsscan.Scanner, state *codeState) {
+	start := scanner.Start()
 	b.pos = start
 	b.codeTag = b.rules.codeTagSpace
 
@@ -309,7 +342,7 @@ func (b *builder) nest(s *jsscan.Scanner, state *codeState) {
 	b.codeTag = false
 
 	if !ok {
-		s.Reset(b.pos)
+		scanner.Reset(b.pos)
 
 		return
 	}
@@ -334,7 +367,7 @@ func (b *builder) nest(s *jsscan.Scanner, state *codeState) {
 	state.afterDot = false
 	state.operand = false
 
-	s.Reset(b.pos)
+	scanner.Reset(b.pos)
 }
 
 func (b *builder) textAfter(nested []Node) bool {
@@ -362,17 +395,18 @@ func (b *builder) buildsMarkup(start int, nested []Node) bool {
 	return ok
 }
 
-func (state *codeState) count(s *jsscan.Scanner, kind jsscan.Kind) {
+func (state *codeState) count(scanner *jsscan.Scanner, kind jsscan.Kind) {
 	if state.tokens == 0 {
-		state.spread = isPunctuator(s, kind, "...")
+		state.spread = isPunctuator(scanner, kind, "...")
 	}
 
 	state.tokens++
-	state.advance(s, kind)
+	state.advance(scanner, kind)
 }
 
-func (state *codeState) endsTemplate(kind jsscan.Kind) bool {
-	return len(state.templates) == 0 && (kind == jsscan.Template || kind == jsscan.TemplateTail)
+func (state *codeState) endsTemplateValue(kind jsscan.Kind) bool {
+	return state.templateValue && len(state.templates) == 0 &&
+		(kind == jsscan.Template || kind == jsscan.TemplateTail)
 }
 
 func (state *codeState) trackParentheses(kind jsscan.Kind, text string) bool {
@@ -412,23 +446,23 @@ func takesCondition(word string) bool {
 	}
 }
 
-func (state *codeState) trackPunctuator(s *jsscan.Scanner) (jsscan.Kind, bool) {
-	switch text := s.Text(); {
+func (state *codeState) trackPunctuator(scanner *jsscan.Scanner) (jsscan.Kind, bool) {
+	switch text := scanner.Text(); {
 	case (text == "/" || text == "/=") && !state.operand:
-		return s.RescanRegExp(), false
+		return scanner.RescanRegExp(), false
 	case text == "{":
 		state.templates = append(state.templates, false)
 	case text == "}" && len(state.templates) == 0:
 		return jsscan.Punctuator, true
 	case text == "}":
-		return state.closeBrace(s), false
+		return state.closeBrace(scanner), false
 	default:
 	}
 
 	return jsscan.Punctuator, false
 }
 
-func (state *codeState) closeBrace(s *jsscan.Scanner) jsscan.Kind {
+func (state *codeState) closeBrace(scanner *jsscan.Scanner) jsscan.Kind {
 	inTemplate := state.templates[len(state.templates)-1]
 	state.templates = state.templates[:len(state.templates)-1]
 
@@ -436,7 +470,7 @@ func (state *codeState) closeBrace(s *jsscan.Scanner) jsscan.Kind {
 		return jsscan.Punctuator
 	}
 
-	kind := s.RescanTemplate()
+	kind := scanner.RescanTemplate()
 	if kind == jsscan.TemplateMiddle {
 		state.templates = append(state.templates, true)
 	}
@@ -453,16 +487,16 @@ func (state *codeState) settle() *Expression {
 	return expression
 }
 
-func (b *builder) readAngle(s *jsscan.Scanner, state *codeState) bool {
+func (b *builder) readAngle(scanner *jsscan.Scanner, state *codeState) bool {
 	if !state.operand {
 		if b.expressions.javaScript {
-			b.nest(s, state)
+			b.nest(scanner, state)
 		}
 
 		return b.expressions.javaScript
 	}
 
-	if !b.expressions.javaScript || !b.skipTypeArguments(s) {
+	if !b.expressions.javaScript || !b.skipTypeArguments(scanner) {
 		return false
 	}
 
@@ -472,18 +506,18 @@ func (b *builder) readAngle(s *jsscan.Scanner, state *codeState) bool {
 	return true
 }
 
-func (b *builder) skipTypeArguments(s *jsscan.Scanner) bool {
-	start := s.Start()
+func (b *builder) skipTypeArguments(scanner *jsscan.Scanner) bool {
+	start := scanner.Start()
 
-	end, ok := typeArgumentsEnd(s)
-	if ok && b.followsTypeArguments(s, end) {
-		s.Reset(end)
+	end, ok := typeArgumentsEnd(scanner)
+	if ok && b.followsTypeArguments(scanner, end) {
+		scanner.Reset(end)
 
 		return true
 	}
 
-	s.Reset(start)
-	s.Scan()
+	scanner.Reset(start)
+	scanner.Scan()
 
 	return false
 }
@@ -538,18 +572,18 @@ const (
 	typeInvalid
 )
 
-func typeArgumentsEnd(s *jsscan.Scanner) (int, bool) {
+func typeArgumentsEnd(scanner *jsscan.Scanner) (int, bool) {
 	var list typeArguments
 
 	list.push("<")
 
 	for {
-		switch list.token(s.Scan(), s.Text()) {
+		switch list.token(scanner.Scan(), scanner.Text()) {
 		case typeInvalid:
 			return 0, false
 		case typeClosed:
-			return s.End() - list.unread, true
-		default:
+			return scanner.End() - list.unread, true
+		case typeContinues:
 		}
 	}
 }
@@ -569,7 +603,12 @@ func (list *typeArguments) token(kind jsscan.Kind, text string) typeStep {
 	case jsscan.Identifier, jsscan.Number, jsscan.String, jsscan.Template:
 	case jsscan.Punctuator:
 		return list.read(text)
-	default:
+	case jsscan.EOF,
+		jsscan.PrivateName,
+		jsscan.TemplateHead,
+		jsscan.TemplateMiddle,
+		jsscan.TemplateTail,
+		jsscan.RegExp:
 		return typeInvalid
 	}
 
@@ -713,9 +752,9 @@ func inType(punctuator, opener string) bool {
 	}
 }
 
-func (b *builder) followsTypeArguments(s *jsscan.Scanner, end int) bool {
-	kind := s.Scan()
-	text := s.Text()
+func (b *builder) followsTypeArguments(scanner *jsscan.Scanner, end int) bool {
+	kind := scanner.Scan()
+	text := scanner.Text()
 
 	switch {
 	case kind == jsscan.Template || kind == jsscan.TemplateHead || text == "(":
@@ -723,7 +762,7 @@ func (b *builder) followsTypeArguments(s *jsscan.Scanner, end int) bool {
 	case kind == jsscan.Punctuator && excludesTypeArguments(text):
 		return false
 	default:
-		return strings.ContainsAny(b.source[end:s.Start()], "\n\r\u2028\u2029") ||
+		return strings.ContainsAny(b.source[end:scanner.Start()], "\n\r\u2028\u2029") ||
 			isBinaryOperator(kind, text) || !startsExpression(kind, text)
 	}
 }
@@ -744,9 +783,18 @@ func isBinaryOperator(kind jsscan.Kind, text string) bool {
 		default:
 			return false
 		}
-	default:
-		return false
+	case jsscan.EOF,
+		jsscan.PrivateName,
+		jsscan.Number,
+		jsscan.String,
+		jsscan.Template,
+		jsscan.TemplateHead,
+		jsscan.TemplateMiddle,
+		jsscan.TemplateTail,
+		jsscan.RegExp:
 	}
+
+	return false
 }
 
 func startsExpression(kind jsscan.Kind, text string) bool {
@@ -760,7 +808,17 @@ func startsExpression(kind jsscan.Kind, text string) bool {
 		default:
 			return false
 		}
-	default:
-		return true
+	case jsscan.Identifier,
+		jsscan.PrivateName,
+		jsscan.Keyword,
+		jsscan.Number,
+		jsscan.String,
+		jsscan.Template,
+		jsscan.TemplateHead,
+		jsscan.TemplateMiddle,
+		jsscan.TemplateTail,
+		jsscan.RegExp:
 	}
+
+	return true
 }

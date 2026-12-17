@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 type headerRule int
@@ -78,14 +78,14 @@ func opensSvelteBlock(b *builder) bool {
 	return svelteSigil(b, b.pos) >= 0
 }
 
-func svelteSigil(b *builder, open int) int {
-	if b.source[open] != '{' {
+func svelteSigil(parser *builder, open int) int {
+	if parser.source[open] != '{' {
 		return -1
 	}
 
-	sigil := b.afterSpace(open+len("{"), jsscan.IsSpace)
+	sigil := parser.afterSpace(open+len("{"), jsscan.IsSpace)
 
-	switch rest := b.source[sigil:]; {
+	switch rest := parser.source[sigil:]; {
 	case rest == "":
 		return -1
 	case strings.IndexByte("#:@", rest[0]) >= 0:
@@ -97,22 +97,22 @@ func svelteSigil(b *builder, open int) int {
 	}
 }
 
-func svelteBlockToken(b *builder) token {
-	start := b.pos
-	sigil := svelteSigil(b, start)
-	tag := &blockTag{role: sigilRole(b.source[sigil]), void: b.source[sigil] == '@'}
-	readBlockName(b, tag, sigil+1)
+func svelteBlockToken(parser *builder) token {
+	start := parser.pos
+	sigil := svelteSigil(parser, start)
+	tag := &blockTag{role: sigilRole(parser.source[sigil]), void: parser.source[sigil] == '@'}
+	readBlockName(parser, tag, sigil+1)
 
-	if tag.void && tag.name == "attach" && b.expressions.attachments {
-		expression := svelteBraces(b, start)
+	if tag.void && tag.name == "attach" && parser.expressions.attachments {
+		expression := svelteBraces(parser, start)
 
 		return token{Span: expression.Span, kind: tokenExpression, expression: expression}
 	}
 
-	code := b.scanCode(start, tag.nameSpan.End, false)
-	tag.header = b.header(code.Code, jsscan.IsSpace)
+	code := parser.scanCode(start, tag.nameSpan.End)
+	tag.header = parser.header(code.Code, jsscan.IsSpace)
 
-	checkSvelteBlockTag(b, tag, code, sigil)
+	checkSvelteBlockTag(parser, tag, code, sigil)
 
 	return token{Span: code.Span, kind: tokenBlock, block: tag}
 }
@@ -128,41 +128,43 @@ func sigilRole(sigil byte) blockRole {
 	}
 }
 
-func readBlockName(b *builder, tag *blockTag, start int) {
-	end := b.scanWhile(start, len(b.source), isAlpha)
-	tag.name = b.source[start:end]
+func readBlockName(parser *builder, tag *blockTag, start int) {
+	end := parser.scanWhile(start, len(parser.source), isAlpha)
+	tag.name = parser.source[start:end]
 	tag.nameSpan = Span{start, end}
 
 	if tag.role != blockBranch || tag.name != elseBranch {
 		return
 	}
 
-	next := b.afterSpace(end, jsscan.IsSpace)
-	if word := b.scanWhile(next, len(b.source), isAlpha); b.source[next:word] == ifBlock {
+	next := parser.afterSpace(end, jsscan.IsSpace)
+
+	word := parser.scanWhile(next, len(parser.source), isAlpha)
+	if parser.source[next:word] == ifBlock {
 		tag.name = elseIfBranch
 		tag.nameSpan.End = word
 	}
 }
 
-func checkSvelteBlockTag(b *builder, tag *blockTag, code *Expression, sigil int) {
-	syntax, known := svelteSyntaxOf(b, tag)
+func checkSvelteBlockTag(parser *builder, tag *blockTag, code *Expression, sigil int) {
+	syntax, known := svelteSyntaxOf(parser, tag)
 	if !known {
 		return
 	}
 
 	if sigil > code.Start+len("{") && syntax.tightFor(tag) {
-		b.report(code.Start, sigil+1, ErrInvalidBlockTag)
+		parser.report(code.Start, sigil+1, ErrInvalidBlockTag)
 	}
 
-	if !validHeader(b, tag, code, syntax.header) ||
-		syntax.grammar != nil && !syntax.grammar(b, tag) {
-		b.report(code.Start, code.End, ErrInvalidBlockTag)
+	if !validHeader(parser, tag, code, syntax.header) ||
+		syntax.grammar != nil && !syntax.grammar(parser, tag) {
+		parser.report(code.Start, code.End, ErrInvalidBlockTag)
 
 		return
 	}
 
-	if tag.void && tag.name == constTag && !acceptsConst(b) {
-		b.report(code.Start, code.End, ErrMisplacedBlock)
+	if tag.void && tag.name == constTag && !acceptsConst(parser) {
+		parser.report(code.Start, code.End, ErrMisplacedBlock)
 	}
 }
 
@@ -174,9 +176,10 @@ func svelteSyntaxOf(b *builder, tag *blockTag) (tagSyntax, bool) {
 		return tagSyntax{}, kind != nil && !kind.void
 	case blockBranch:
 		return svelteBranchSyntax(tag.name)
-	default:
-		return svelteOpeningSyntax(tag)
+	case blockOpen:
 	}
+
+	return svelteOpeningSyntax(tag)
 }
 
 func svelteBranchSyntax(name string) (tagSyntax, bool) {
@@ -230,9 +233,10 @@ func (syntax *tagSyntax) tightFor(tag *blockTag) bool {
 		return true
 	case tightWithHeader:
 		return tag.header.Start < tag.header.End
-	default:
-		return false
+	case tightNever:
 	}
+
+	return false
 }
 
 func validHeader(b *builder, tag *blockTag, code *Expression, rule headerRule) bool {
@@ -250,14 +254,14 @@ func validHeader(b *builder, tag *blockTag, code *Expression, rule headerRule) b
 	}
 }
 
-func validAwait(b *builder, tag *blockTag) bool {
-	for c := cursorAt(b, tag.header.Start, tag.header.End); !c.done(); c.next() {
-		if word := c.s.Text(); c.topLevel() && c.operand &&
-			(c.kind == jsscan.Identifier && word == thenBranch ||
-				c.kind == jsscan.Keyword && word == catchBranch) {
+func validAwait(parser *builder, tag *blockTag) bool {
+	for cursor := cursorAt(parser, tag.header.Start, tag.header.End); !cursor.done(); cursor.next() {
+		if word := cursor.s.Text(); cursor.topLevel() && cursor.operand &&
+			(cursor.kind == jsscan.Identifier && word == thenBranch ||
+				cursor.kind == jsscan.Keyword && word == catchBranch) {
 			tag.implied = word
 
-			return patternAfter(b, c.s.End(), tag.header.End)
+			return patternAfter(parser, cursor.s.End(), tag.header.End)
 		}
 	}
 
@@ -277,85 +281,85 @@ func patternAfter(b *builder, start, end int) bool {
 	return c.spaced() && c.bare() && c.pattern("") && c.done() && c.bare()
 }
 
-func validEach(b *builder, tag *blockTag) bool {
+func validEach(parser *builder, tag *blockTag) bool {
 	context, comma := -1, -1
 
-	for c := cursorAt(b, tag.header.Start, tag.header.End); !c.done(); c.next() {
+	for cursor := cursorAt(parser, tag.header.Start, tag.header.End); !cursor.done(); cursor.next() {
 		switch {
-		case !c.topLevel():
-		case c.kind == jsscan.Identifier && c.s.Text() == "as":
-			context = c.s.End()
-		case c.is(",") && comma < 0:
-			comma = c.gap.Start
+		case !cursor.topLevel():
+		case cursor.kind == jsscan.Identifier && cursor.s.Text() == "as":
+			context = cursor.s.End()
+		case cursor.is(",") && comma < 0:
+			comma = cursor.gap.Start
 		default:
 		}
 	}
 
 	if context >= 0 {
-		return validContext(b, context, tag.header.End)
+		return validContext(parser, context, tag.header.End)
 	}
 
-	return comma < 0 || validIndexKey(b, comma, tag.header.End)
+	return comma < 0 || validIndexKey(parser, comma, tag.header.End)
 }
 
 func validContext(b *builder, start, end int) bool {
-	c := cursorAt(b, start, end)
-	if !c.spaced() || !c.bare() || !c.pattern(",(") {
+	cursor := cursorAt(b, start, end)
+	if !cursor.spaced() || !cursor.bare() || !cursor.pattern(",(") {
 		return false
 	}
 
-	if c.is(",") {
-		if _, indexed := c.index(); !indexed {
+	if cursor.is(",") {
+		if _, indexed := cursor.index(); !indexed {
 			return false
 		}
 	}
 
-	if c.is("(") && (!c.bare() || !c.group()) {
+	if cursor.is("(") && (!cursor.bare() || !cursor.group()) {
 		return false
 	}
 
-	return c.done() && c.bare()
+	return cursor.done() && cursor.bare()
 }
 
 func validIndexKey(b *builder, comma, end int) bool {
-	c := cursorAt(b, comma, end)
+	cursor := cursorAt(b, comma, end)
 
-	index, indexed := c.index()
+	index, indexed := cursor.index()
 	if !indexed {
 		return false
 	}
 
-	if c.done() {
-		return c.bare()
+	if cursor.done() {
+		return cursor.bare()
 	}
 
-	return c.bare() && c.is("(") && c.wraps(index) && c.done() && c.bare()
+	return cursor.bare() && cursor.is("(") && cursor.wraps(index) && cursor.done() && cursor.bare()
 }
 
 func validConst(b *builder, tag *blockTag) bool {
-	c := cursorAt(b, tag.header.Start, tag.header.End)
-	if !c.bare() || !c.pattern("=") || !c.bare() || !c.is("=") {
+	cursor := cursorAt(b, tag.header.Start, tag.header.End)
+	if !cursor.bare() || !cursor.pattern("=") || !cursor.bare() || !cursor.is("=") {
 		return false
 	}
 
-	c.next()
+	cursor.next()
 
-	return !c.done()
+	return !cursor.done()
 }
 
 func snippetSignature(b *builder, tag *blockTag) bool {
-	c := cursorAt(b, tag.header.Start, tag.header.End)
-	if !c.bare() || !c.identifier() {
+	cursor := cursorAt(b, tag.header.Start, tag.header.End)
+	if !cursor.bare() || !cursor.identifier() {
 		return false
 	}
 
-	c.next()
+	cursor.next()
 
-	if c.is("<") && c.bare() && !c.typeParameters() {
+	if cursor.is("<") && cursor.bare() && !cursor.typeParameters() {
 		return false
 	}
 
-	return c.is("(") && c.bare() && c.parameters() && c.done() && c.bare()
+	return cursor.is("(") && cursor.bare() && cursor.parameters() && cursor.done() && cursor.bare()
 }
 
 func acceptsConst(b *builder) bool {
@@ -382,16 +386,16 @@ func acceptsConst(b *builder) bool {
 }
 
 func cursorAt(b *builder, start, end int) headerCursor {
-	c := headerCursor{
+	cursor := headerCursor{
 		s:      b.codeScanner(),
 		source: b.source,
 		end:    end,
 		gap:    Span{start, start},
 	}
-	c.s.Reset(start)
-	c.next()
+	cursor.s.Reset(start)
+	cursor.next()
 
-	return c
+	return cursor
 }
 
 func (c *headerCursor) next() {

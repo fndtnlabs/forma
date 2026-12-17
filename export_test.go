@@ -22,19 +22,19 @@ func Tokenize(source, state, lastStartTag string) (*Tokenized, bool) {
 		content.rawEnd = lastStartTag
 	}
 
-	b := newBuilder(source, &Dialect{Names: Fold, Content: htmlContent, BrowserRepairs: true})
-	b.reportNulls()
+	parser := newBuilder(source, &Dialect{Names: Fold, Content: htmlContent, BrowserRepairs: true})
+	parser.reportNulls()
 
-	for next := b.next(content); next.kind != tokenEOF; next = b.next(content) {
-		tokens = appendToken(tokens, b.source, &next)
+	for next := parser.next(content); next.kind != tokenEOF; next = parser.next(content) {
+		tokens = appendToken(tokens, parser.source, &next)
 
 		if next.kind == tokenEnd {
 			content = initialStates()["Data state"]
 		}
 	}
 
-	codes := make([]string, 0, len(b.errors))
-	for _, found := range b.errors {
+	codes := make([]string, 0, len(parser.errors))
+	for _, found := range parser.errors {
 		codes = append(codes, string(found.Code))
 	}
 
@@ -70,25 +70,37 @@ func appendToken(tokens []any, source string, next *token) []any {
 		}
 
 		return append(tokens, []any{"Comment", commentData(written)})
-	default:
-		return tokens
+	case tokenEOF, tokenExpression, tokenBlock:
 	}
+
+	return tokens
 }
 
 func appendCharacters(tokens []any, text string) []any {
 	const kind = "Character"
 
-	if last := len(tokens) - 1; last >= 0 {
-		if previous, ok := tokens[last].([]any); ok && previous[0] == kind {
-			if characters, ok := previous[1].(string); ok {
-				tokens[last] = []any{kind, characters + text}
+	if characters, ok := trailingCharacters(tokens, kind); ok {
+		tokens[len(tokens)-1] = []any{kind, characters + text}
 
-				return tokens
-			}
-		}
+		return tokens
 	}
 
 	return append(tokens, []any{kind, text})
+}
+
+func trailingCharacters(tokens []any, kind string) (string, bool) {
+	if len(tokens) == 0 {
+		return "", false
+	}
+
+	previous, ok := tokens[len(tokens)-1].([]any)
+	if !ok || previous[0] != kind {
+		return "", false
+	}
+
+	data, ok := previous[1].(string)
+
+	return data, ok
 }
 
 func startTagToken(next *token) []any {

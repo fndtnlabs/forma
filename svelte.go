@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 const (
@@ -349,13 +349,13 @@ func inSvelteHead(b *builder) bool {
 	return false
 }
 
-func inShadowRoot(b *builder) bool {
-	for _, open := range slices.Backward(b.stack) {
+func inShadowRoot(parser *builder) bool {
+	for _, open := range slices.Backward(parser.stack) {
 		switch {
 		case !open.holdsElement():
 		case open.element.Name == slotElement:
 			return open.rendering == RenderedAsWritten
-		case declaresShadowRoot(b, open.element.Attributes) && frameRole(open) == regularRole:
+		case declaresShadowRoot(parser, open.element.Attributes) && frameRole(open) == regularRole:
 			return true
 		default:
 		}
@@ -364,7 +364,7 @@ func inShadowRoot(b *builder) bool {
 	return false
 }
 
-func declaresShadowRoot(b *builder, attributes []Attribute) bool {
+func declaresShadowRoot(parser *builder, attributes []Attribute) bool {
 	for index := range attributes {
 		written := &attributes[index]
 		if written.Name == shadowRootAttribute {
@@ -375,7 +375,9 @@ func declaresShadowRoot(b *builder, attributes []Attribute) bool {
 			continue
 		}
 
-		if b.slice(b.trimmed(written.Expression.Code, jsscan.IsSpace)) == shadowRootAttribute {
+		if parser.slice(
+			parser.trimmed(written.Expression.Code, jsscan.IsSpace),
+		) == shadowRootAttribute {
 			return true
 		}
 	}
@@ -438,36 +440,36 @@ func svelteDirectives() []Directive {
 	return directives
 }
 
-func svelteBraces(b *builder, open int) *Expression {
-	sigil := svelteSigil(b, open)
+func svelteBraces(parser *builder, open int) *Expression {
+	sigil := svelteSigil(parser, open)
 	if sigil < 0 {
-		return b.braces(open)
+		return parser.braces(open)
 	}
 
-	nameEnd := b.scanWhile(sigil+1, len(b.source), isAlpha)
-	if b.source[sigil] == '/' &&
-		!strings.HasPrefix(strings.TrimLeftFunc(b.source[nameEnd:], jsscan.IsSpace), "}") {
-		return b.braces(open)
+	nameEnd := parser.scanWhile(sigil+1, len(parser.source), isAlpha)
+	if parser.source[sigil] == '/' &&
+		!strings.HasPrefix(strings.TrimLeftFunc(parser.source[nameEnd:], jsscan.IsSpace), "}") {
+		return parser.braces(open)
 	}
 
-	b.report(open, nameEnd, ErrMisplacedBlock)
+	parser.report(open, nameEnd, ErrMisplacedBlock)
 
-	return b.scanCode(open, nameEnd, false)
+	return parser.scanCode(open, nameEnd)
 }
 
-func svelteAttribute(b *builder) Attribute {
-	start := b.pos
-	inner := b.afterSpace(start+len("{"), jsscan.IsSpace)
+func svelteAttribute(parser *builder) Attribute {
+	start := parser.pos
+	inner := parser.afterSpace(start+len("{"), jsscan.IsSpace)
 
-	if name := inner + len(svelteAttach); strings.HasPrefix(b.source[inner:], svelteAttach) &&
-		(name == len(b.source) || !isAlphanumeric(b.source[name])) {
-		return attachment(b, start, inner)
+	if name := inner + len(svelteAttach); strings.HasPrefix(parser.source[inner:], svelteAttach) &&
+		(name == len(parser.source) || !isAlphanumeric(parser.source[name])) {
+		return attachment(parser, start, inner)
 	}
 
-	expression := b.braces(start)
-	if expression.Spread && !strings.HasPrefix(b.source[inner:], "...") ||
-		!expression.Spread && !shorthand(b, expression.Code) {
-		b.report(expression.Start, expression.End, ErrInvalidAttributeShorthand)
+	expression := parser.braces(start)
+	if expression.Spread && !strings.HasPrefix(parser.source[inner:], "...") ||
+		!expression.Spread && !shorthand(parser, expression.Code) {
+		parser.report(expression.Start, expression.End, ErrInvalidAttributeShorthand)
 	}
 
 	return attributeOf(expression)
@@ -475,7 +477,7 @@ func svelteAttribute(b *builder) Attribute {
 
 func attachment(b *builder, start, name int) Attribute {
 	nameEnd := name + len(svelteAttach)
-	expression := b.scanCode(start, nameEnd, false)
+	expression := b.scanCode(start, nameEnd)
 
 	if expression.Empty || b.spaceWidth(nameEnd, jsscan.IsSpace) == 0 {
 		b.report(expression.Start, expression.End, ErrInvalidBlockTag)
@@ -500,29 +502,29 @@ func shorthand(b *builder, code Span) bool {
 		s.End() == written.End && plainIdentifier(s.Text())
 }
 
-func svelteValue(b *builder, written *Attribute) {
-	if quote := b.peek(0); quote == '"' || quote == '\'' {
-		quotedParts(b, written, quote)
+func svelteValue(parser *builder, written *Attribute) {
+	if quote := parser.peek(0); quote == '"' || quote == '\'' {
+		quotedParts(parser, written, quote)
 
 		return
 	}
 
-	start := b.pos
+	start := parser.pos
 
-	if strings.HasPrefix(b.source[b.pos:], "/>") {
-		b.pos++
-		written.Value, written.ValueSpan = "/", Span{start, b.pos}
+	if strings.HasPrefix(parser.source[parser.pos:], "/>") {
+		parser.pos++
+		written.Value, written.ValueSpan = "/", Span{start, parser.pos}
 
 		return
 	}
 
-	parts := valueParts(b, true, func() bool {
-		return endsUnquoted(b)
+	parts := valueParts(parser, unquotedValueStops, func() bool {
+		return endsUnquoted(parser)
 	})
-	written.ValueSpan = Span{start, b.pos}
+	written.ValueSpan = Span{start, parser.pos}
 
 	if len(parts) == 0 {
-		b.report(b.pos, b.pos, ErrMissingAttributeValue)
+		parser.report(parser.pos, parser.pos, ErrMissingAttributeValue)
 
 		return
 	}
@@ -536,16 +538,16 @@ func svelteValue(b *builder, written *Attribute) {
 	settleValue(written, parts)
 }
 
-func quotedParts(b *builder, written *Attribute, quote byte) {
-	b.pos++
-	start := b.pos
-	parts := valueParts(b, false, func() bool {
-		return b.peek(0) == quote
+func quotedParts(parser *builder, written *Attribute, quote byte) {
+	parser.pos++
+	start := parser.pos
+	parts := valueParts(parser, "", func() bool {
+		return parser.peek(0) == quote
 	})
-	written.ValueSpan = Span{start, b.pos}
+	written.ValueSpan = Span{start, parser.pos}
 
-	if b.pos < len(b.source) {
-		b.pos++
+	if parser.pos < len(parser.source) {
+		parser.pos++
 	}
 
 	settleValue(written, parts)
@@ -555,37 +557,41 @@ func endsUnquoted(b *builder) bool {
 	return b.tagSpace(b.pos) > 0 || b.peek(0) == '>' || b.peek(0) == '/' && b.peek(1) == '>'
 }
 
-func valueParts(b *builder, unquoted bool, done func() bool) []Node {
+func valueParts(parser *builder, rejected string, done func() bool) []Node {
 	var parts []Node
 
-	text := b.pos
+	text := parser.pos
 	flush := func() {
-		if b.pos > text {
+		if parser.pos > text {
 			parts = append(
 				parts,
 				&Text{
-					Span: Span{text, b.pos},
-					Text: b.decode(text, b.pos, true),
+					Span: Span{text, parser.pos},
+					Text: parser.decode(text, parser.pos, inAttribute),
 				},
 			)
 		}
 	}
 
-	for b.pos < len(b.source) && !done() {
-		if b.peek(0) != '{' {
-			if unquoted && strings.IndexByte(unquotedValueStops, b.peek(0)) >= 0 {
-				b.report(b.pos, b.pos+1, ErrUnexpectedCharacterInUnquotedAttributeValue)
+	for parser.pos < len(parser.source) && !done() {
+		if parser.peek(0) != '{' {
+			if strings.IndexByte(rejected, parser.peek(0)) >= 0 {
+				parser.report(
+					parser.pos,
+					parser.pos+1,
+					ErrUnexpectedCharacterInUnquotedAttributeValue,
+				)
 			}
 
-			b.pos++
+			parser.pos++
 
 			continue
 		}
 
 		flush()
 
-		parts = append(parts, svelteBraces(b, b.pos))
-		text = b.pos
+		parts = append(parts, svelteBraces(parser, parser.pos))
+		text = parser.pos
 	}
 
 	flush()
@@ -593,15 +599,15 @@ func valueParts(b *builder, unquoted bool, done func() bool) []Node {
 	return parts
 }
 
-func svelteDuplicateKey(b *builder, attribute *Attribute) string {
+func svelteDuplicateKey(parser *builder, attribute *Attribute) string {
 	name := attribute.Name
 
 	switch {
 	case name == "":
-		return shorthandKey(b, attribute)
+		return shorthandKey(parser, attribute)
 	case name == svelteAttach || name == thisAttribute:
 		return ""
-	case b.directiveOf(name) == nil:
+	case parser.directiveOf(name) == nil:
 		return attributeKeyPrefix + name
 	default:
 		return directiveKey(name)
@@ -636,13 +642,13 @@ func plainSvelteTag(b *builder, name string) bool {
 	return b.atRoot() && (name == scriptElement || name == styleElement)
 }
 
-func checkSvelteAttribute(b *builder, written *Attribute, _ []Attribute) {
-	if b.plainTag || b.directiveOf(written.Name) != nil {
+func checkSvelteAttribute(parser *builder, written *Attribute, _ []Attribute) {
+	if parser.plainTag || parser.directiveOf(written.Name) != nil {
 		return
 	}
 
-	if len(written.Parts) > 1 && !quotedValue(b, written) {
-		b.report(written.Start, written.End, ErrUnquotedAttributeSequence)
+	if len(written.Parts) > 1 && !quotedValue(parser, written) {
+		parser.report(written.Start, written.End, ErrUnquotedAttributeSequence)
 	}
 }
 
@@ -657,68 +663,68 @@ func validSvelteAttributeName(name string) bool {
 		!strings.ContainsAny(name, reservedPunctuation)
 }
 
-func checkSvelteStartTag(b *builder, element *Element, children map[string]childRule) {
-	role := openingRole(b, element.Name)
+func checkSvelteStartTag(parser *builder, element *Element, children map[string]childRule) {
+	role := openingRole(parser, element.Name)
 
-	checkSvelteName(b, element)
-	checkAttributeNames(b, element, role)
-	checkSvelteUnique(b, element)
-	checkSveltePlacement(b, element, role, children)
+	checkSvelteName(parser, element)
+	checkAttributeNames(parser, element, role)
+	checkSvelteUnique(parser, element)
+	checkSveltePlacement(parser, element, role, children)
 }
 
-func checkSvelteName(b *builder, element *Element) {
+func checkSvelteName(parser *builder, element *Element) {
 	name := element.Name
 
 	if strings.HasPrefix(name, svelteMetaPrefix) && svelteTraitsOf(name)&knownMeta == 0 ||
 		!svelteElementName.MatchString(name) && !svelteNamespacedName.MatchString(name) &&
 			!isSvelteComponent(name) {
-		b.report(element.NameSpan.Start, element.NameSpan.End, ErrInvalidTagName)
+		parser.report(element.NameSpan.Start, element.NameSpan.End, ErrInvalidTagName)
 	}
 }
 
-func checkAttributeNames(b *builder, element *Element, role svelteRole) {
+func checkAttributeNames(parser *builder, element *Element, role svelteRole) {
 	name := element.Name
 
-	if plainSvelteTag(b, name) ||
+	if plainSvelteTag(parser, name) ||
 		role != regularRole && svelteTraitsOf(name)&regularAttributes == 0 {
 		return
 	}
 
 	for _, written := range element.Attributes {
 		if written.Name == "" || written.Name == svelteAttach ||
-			b.directiveOf(written.Name) != nil ||
+			parser.directiveOf(written.Name) != nil ||
 			validSvelteAttributeName(written.Name) {
 			continue
 		}
 
-		b.report(written.NameSpan.Start, written.NameSpan.End, ErrInvalidAttributeName)
+		parser.report(written.NameSpan.Start, written.NameSpan.End, ErrInvalidAttributeName)
 	}
 }
 
-func checkSvelteUnique(b *builder, element *Element) {
-	key := uniqueKey(b, element)
+func checkSvelteUnique(parser *builder, element *Element) {
+	key := uniqueKey(parser, element)
 	if key == "" {
 		return
 	}
 
-	if b.seen == nil {
-		b.seen = map[string]bool{}
+	if parser.seen == nil {
+		parser.seen = map[string]bool{}
 	}
 
-	if b.seen[key] {
-		b.report(element.Start, element.OpenEnd, ErrDuplicateElement)
+	if parser.seen[key] {
+		parser.report(element.Start, element.OpenEnd, ErrDuplicateElement)
 	}
 
-	b.seen[key] = true
+	parser.seen[key] = true
 }
 
-func uniqueKey(b *builder, element *Element) string {
+func uniqueKey(parser *builder, element *Element) string {
 	name := element.Name
 
 	switch {
 	case svelteTraitsOf(name)&rootOnly != 0:
 		return name
-	case !b.atRoot():
+	case !parser.atRoot():
 		return ""
 	case name == scriptElement && (containsAttribute(element.Attributes, "module") ||
 		containsAttribute(element.Attributes, "context")):
@@ -730,15 +736,15 @@ func uniqueKey(b *builder, element *Element) string {
 	}
 }
 
-func checkSveltePlacement(b *builder,
+func checkSveltePlacement(parser *builder,
 	element *Element,
 	role svelteRole,
 	children map[string]childRule,
 ) {
 	name := element.Name
 
-	if svelteTraitsOf(name)&rootOnly != 0 && !b.atRoot() {
-		b.report(element.Start, element.OpenEnd, ErrMisplacedElement)
+	if svelteTraitsOf(name)&rootOnly != 0 && !parser.atRoot() {
+		parser.report(element.Start, element.OpenEnd, ErrMisplacedElement)
 
 		return
 	}
@@ -747,10 +753,10 @@ func checkSveltePlacement(b *builder,
 		return
 	}
 
-	ancestors := svelteAncestors(b)
+	ancestors := svelteAncestors(parser)
 	for index := range ancestors {
 		if !validPlacement(name, ancestors[:index+1], children) {
-			b.report(element.Start, element.OpenEnd, ErrMisplacedElement)
+			parser.report(element.Start, element.OpenEnd, ErrMisplacedElement)
 
 			return
 		}
@@ -774,21 +780,21 @@ func svelteAncestors(b *builder) []string {
 			return ancestors
 		case regularRole:
 			ancestors = append(ancestors, open.element.Name)
-		default:
+		case transparentRole:
 		}
 	}
 
 	return ancestors
 }
 
-func checkSvelteText(b *builder, at Span, children map[string]childRule) {
-	if strings.Trim(b.slice(at), " \t\r\n") == "" {
+func checkSvelteText(parser *builder, span Span, children map[string]childRule) {
+	if strings.Trim(parser.slice(span), " \t\r\n") == "" {
 		return
 	}
 
-	parent := svelteParentElement(b)
+	parent := svelteParentElement(parser)
 	if parent != "" && !validWithParent("#text", parent, children) {
-		b.report(at.Start, at.End, ErrMisplacedElement)
+		parser.report(span.Start, span.End, ErrMisplacedElement)
 	}
 }
 
@@ -807,7 +813,7 @@ func svelteParentElement(b *builder) string {
 			return ""
 		case regularRole:
 			return open.element.Name
-		default:
+		case transparentRole:
 		}
 	}
 
@@ -860,11 +866,11 @@ func validWithParent(child, parent string, children map[string]childRule) bool {
 	}
 }
 
-func checkSvelteContent(b *builder, element *Element) {
+func checkSvelteContent(parser *builder, element *Element) {
 	if svelteTraitsOf(element.Name)&takesNoContent == 0 || len(element.Children) == 0 {
 		return
 	}
 
 	first, last := element.Children[0].Bounds(), element.Children[len(element.Children)-1].Bounds()
-	b.report(first.Start, last.End, ErrUnexpectedContent)
+	parser.report(first.Start, last.End, ErrUnexpectedContent)
 }

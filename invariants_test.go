@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 type checker struct {
@@ -440,13 +440,7 @@ func (check *checker) markup(expression *forma.Expression) {
 }
 
 func (check *checker) run(expression *forma.Expression, run forma.Span) {
-	inside := []forma.Node{}
-
-	for _, child := range expression.Children {
-		if bounds := child.Bounds(); run.Start <= bounds.Start && bounds.End <= run.End {
-			inside = append(inside, child)
-		}
-	}
+	inside := nodesWithin(expression.Children, run)
 
 	if strings.HasPrefix(strings.TrimLeft(check.slice(run)[1:], " \t\n\f\r"), ">") {
 		if len(inside) > 0 && inside[len(inside)-1].Bounds().End > run.End {
@@ -465,6 +459,18 @@ func (check *checker) run(expression *forma.Expression, run forma.Span) {
 	if _, ok := inside[0].(*forma.Element); !ok {
 		check.t.Errorf("markup run %v holds no element", run)
 	}
+}
+
+func nodesWithin(nodes []forma.Node, outer forma.Span) []forma.Node {
+	inside := []forma.Node{}
+
+	for _, node := range nodes {
+		if bounds := node.Bounds(); outer.Start <= bounds.Start && bounds.End <= outer.End {
+			inside = append(inside, node)
+		}
+	}
+
+	return inside
 }
 
 func (check *checker) reachable() {
@@ -524,31 +530,39 @@ func markNodes(nodes []forma.Node, mark func(forma.Span)) {
 	for _, node := range nodes {
 		switch current := node.(type) {
 		case *forma.Element:
-			mark(forma.Span{Start: current.Start, End: current.OpenEnd})
-
-			if current.EndTag != nil {
-				mark(*current.EndTag)
-			}
-
-			if current.Content == forma.Opaque {
-				mark(forma.Span{Start: current.OpenEnd, End: current.End})
-			}
-
-			markNodes(current.Children, mark)
+			markElement(current, mark)
 		case *forma.Block:
-			for index := range current.Branches {
-				branch := &current.Branches[index]
-				markNodes(branch.Leading, mark)
-				mark(forma.Span{Start: branch.Start, End: branch.OpenEnd})
-
-				if branch.EndTag != nil {
-					mark(*branch.EndTag)
-				}
-
-				markNodes(branch.Children, mark)
-			}
+			markBranches(current, mark)
 		default:
 			mark(node.Bounds())
 		}
+	}
+}
+
+func markElement(element *forma.Element, mark func(forma.Span)) {
+	mark(forma.Span{Start: element.Start, End: element.OpenEnd})
+
+	if element.EndTag != nil {
+		mark(*element.EndTag)
+	}
+
+	if element.Content == forma.Opaque {
+		mark(forma.Span{Start: element.OpenEnd, End: element.End})
+	}
+
+	markNodes(element.Children, mark)
+}
+
+func markBranches(block *forma.Block, mark func(forma.Span)) {
+	for index := range block.Branches {
+		branch := &block.Branches[index]
+		markNodes(branch.Leading, mark)
+		mark(forma.Span{Start: branch.Start, End: branch.OpenEnd})
+
+		if branch.EndTag != nil {
+			mark(*branch.EndTag)
+		}
+
+		markNodes(branch.Children, mark)
 	}
 }

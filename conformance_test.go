@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 var reference = flag.String(
@@ -98,25 +98,7 @@ func referenceSources(tb testing.TB, dialect string) []string {
 func writeReferenceFixtures(t *testing.T, path string) {
 	t.Helper()
 
-	rows, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	verdicts := map[string][]string{}
-
-	for line := range strings.Lines(string(rows)) {
-		var row referenceRow
-
-		err = json.Unmarshal([]byte(line), &row)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if mustReport(&row) && !slices.Contains(verdicts[row.Dialect], row.Source) {
-			verdicts[row.Dialect] = append(verdicts[row.Dialect], row.Source)
-		}
-	}
+	verdicts := mustReportSources(t, path)
 
 	for _, dialect := range conformanceDialects() {
 		if verdicts[dialect] == nil {
@@ -137,6 +119,32 @@ func writeReferenceFixtures(t *testing.T, path string) {
 
 		writeTestdata(t, "conformance/"+dialect+".jsonl", lines.String())
 	}
+}
+
+func mustReportSources(t *testing.T, path string) map[string][]string {
+	t.Helper()
+
+	rows, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	verdicts := map[string][]string{}
+
+	for line := range strings.Lines(string(rows)) {
+		var row referenceRow
+
+		err = json.Unmarshal([]byte(line), &row)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if mustReport(&row) && !slices.Contains(verdicts[row.Dialect], row.Source) {
+			verdicts[row.Dialect] = append(verdicts[row.Dialect], row.Source)
+		}
+	}
+
+	return verdicts
 }
 
 func mustReport(row *referenceRow) bool {
@@ -192,19 +200,7 @@ func codeSpans(nodes []forma.Node, code *[]forma.Span) {
 	for _, node := range nodes {
 		switch current := node.(type) {
 		case *forma.Element:
-			for _, attribute := range current.Attributes {
-				if attribute.Expression != nil {
-					*code = append(*code, attribute.Expression.Code)
-				}
-
-				codeSpans(attribute.Parts, code)
-			}
-
-			if current.Content == forma.RawText {
-				*code = append(*code, forma.Span{Start: current.OpenEnd, End: current.End})
-			}
-
-			codeSpans(current.Children, code)
+			elementCodeSpans(current, code)
 		case *forma.Block:
 			for index := range current.Branches {
 				branch := &current.Branches[index]
@@ -217,6 +213,22 @@ func codeSpans(nodes []forma.Node, code *[]forma.Span) {
 		default:
 		}
 	}
+}
+
+func elementCodeSpans(element *forma.Element, code *[]forma.Span) {
+	for _, attribute := range element.Attributes {
+		if attribute.Expression != nil {
+			*code = append(*code, attribute.Expression.Code)
+		}
+
+		codeSpans(attribute.Parts, code)
+	}
+
+	if element.Content == forma.RawText {
+		*code = append(*code, forma.Span{Start: element.OpenEnd, End: element.End})
+	}
+
+	codeSpans(element.Children, code)
 }
 
 func literalTreeOf(document *forma.Document) *literalTree {

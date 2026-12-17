@@ -203,7 +203,7 @@ func isScopeBoundary(name string, space namespace) bool {
 		return isMathMLTextIntegrationPoint(name) || name == annotationXMLElement
 	case svgNamespace:
 		return oneOf(name, foreignObjectElement, "desc", titleElement)
-	default:
+	case htmlNamespace:
 	}
 
 	switch name {

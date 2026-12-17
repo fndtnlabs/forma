@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/fndtn-sh/forma/internal/jsscan"
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 type token struct {
@@ -26,19 +26,19 @@ func (t token) String() string {
 func scanAs(text string, want []token) []token {
 	var tokens []token
 
-	s := jsscan.New(text)
+	scanner := jsscan.New(text)
 
 	for index := 0; ; index++ {
-		kind := s.Scan()
+		kind := scanner.Scan()
 		if kind == jsscan.EOF {
 			return tokens
 		}
 
 		if index < len(want) {
-			kind = rescanAs(s, kind, want[index].kind)
+			kind = rescanAs(scanner, kind, want[index].kind)
 		}
 
-		tokens = append(tokens, token{kind, s.Text()})
+		tokens = append(tokens, token{kind, scanner.Text()})
 	}
 }
 
@@ -48,9 +48,18 @@ func rescanAs(s *jsscan.Scanner, scanned, want jsscan.Kind) jsscan.Kind {
 		return s.RescanRegExp()
 	case jsscan.TemplateMiddle, jsscan.TemplateTail:
 		return s.RescanTemplate()
-	default:
-		return scanned
+	case jsscan.EOF,
+		jsscan.Identifier,
+		jsscan.PrivateName,
+		jsscan.Keyword,
+		jsscan.Number,
+		jsscan.String,
+		jsscan.Template,
+		jsscan.TemplateHead,
+		jsscan.Punctuator:
 	}
+
+	return scanned
 }
 
 const (
@@ -376,15 +385,22 @@ func TestEOF(t *testing.T) {
 	t.Parallel()
 
 	for _, input := range []string{"", "   ", "a /* b", "a // b"} {
-		s := jsscan.New(input)
+		scanner := jsscan.New(input)
 
-		kind := s.Scan()
+		kind := scanner.Scan()
 		for kind != jsscan.EOF {
-			kind = s.Scan()
+			kind = scanner.Scan()
 		}
 
-		if s.Start() != len(input) || s.End() != len(input) || s.Scan() != jsscan.EOF {
-			t.Errorf("%q: EOF at [%d, %d], want [%d, %[4]d]", input, s.Start(), s.End(), len(input))
+		if scanner.Start() != len(input) || scanner.End() != len(input) ||
+			scanner.Scan() != jsscan.EOF {
+			t.Errorf(
+				"%q: EOF at [%d, %d], want [%d, %[4]d]",
+				input,
+				scanner.Start(),
+				scanner.End(),
+				len(input),
+			)
 		}
 	}
 }
@@ -394,41 +410,42 @@ func TestReset(t *testing.T) {
 
 	const text = "a <b c={d}> e"
 
-	s := jsscan.New(text)
-	s.Reset(strings.Index(text, "{") + 1)
+	scanner := jsscan.New(text)
+	scanner.Reset(strings.Index(text, "{") + 1)
 
-	if s.Scan() != jsscan.Identifier || s.Text() != "d" || s.Start() != 8 {
-		t.Errorf("after Reset: %q at %d, want \"d\" at 8", s.Text(), s.Start())
+	if scanner.Scan() != jsscan.Identifier || scanner.Text() != "d" || scanner.Start() != 8 {
+		t.Errorf("after Reset: %q at %d, want \"d\" at 8", scanner.Text(), scanner.Start())
 	}
 
-	s.Reset(len(text) + 10)
+	scanner.Reset(len(text) + 10)
 
-	if s.Scan() != jsscan.EOF || s.Start() != len(text) {
-		t.Errorf("Reset past the end: token at %d, want EOF at %d", s.Start(), len(text))
+	if scanner.Scan() != jsscan.EOF || scanner.Start() != len(text) {
+		t.Errorf("Reset past the end: token at %d, want EOF at %d", scanner.Start(), len(text))
 	}
 }
 
 func TestRescanOnlyApplies(t *testing.T) {
 	t.Parallel()
 
-	s := jsscan.New("a } /")
-	s.Scan()
+	scanner := jsscan.New("a } /")
+	scanner.Scan()
 
-	if s.RescanRegExp() != jsscan.Identifier || s.RescanTemplate() != jsscan.Identifier ||
-		s.Text() != "a" {
-		t.Errorf("rescanning an identifier changed it to %q", s.Text())
+	if scanner.RescanRegExp() != jsscan.Identifier ||
+		scanner.RescanTemplate() != jsscan.Identifier ||
+		scanner.Text() != "a" {
+		t.Errorf("rescanning an identifier changed it to %q", scanner.Text())
 	}
 
-	s.Scan()
+	scanner.Scan()
 
-	if s.RescanRegExp() != jsscan.Punctuator || s.Text() != "}" {
-		t.Errorf("RescanRegExp on } changed it to %q", s.Text())
+	if scanner.RescanRegExp() != jsscan.Punctuator || scanner.Text() != "}" {
+		t.Errorf("RescanRegExp on } changed it to %q", scanner.Text())
 	}
 
-	s.Scan()
+	scanner.Scan()
 
-	if s.RescanTemplate() != jsscan.Punctuator || s.Text() != "/" {
-		t.Errorf("RescanTemplate on / changed it to %q", s.Text())
+	if scanner.RescanTemplate() != jsscan.Punctuator || scanner.Text() != "/" {
+		t.Errorf("RescanTemplate on / changed it to %q", scanner.Text())
 	}
 }
 
@@ -442,52 +459,64 @@ func FuzzScan(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, text string, choices uint64) {
-		s := jsscan.New(text)
+		scanner := jsscan.New(text)
 		previousEnd := 0
 
 		for range len(text) + 1 {
-			kind := s.Scan()
-			checkToken(t, s, text, previousEnd)
+			kind := scanner.Scan()
+			checkToken(t, scanner, text, previousEnd)
 
 			if kind == jsscan.EOF {
-				if s.Start() != len(text) || s.End() != len(text) {
-					t.Fatalf("EOF at [%d, %d], want %d", s.Start(), s.End(), len(text))
-				}
+				checkEOF(t, scanner, text)
 
 				return
 			}
 
-			start := s.Start()
+			choices = rescanByChoice(t, scanner, choices)
 
-			if choices&1 != 0 {
-				s.RescanRegExp()
-				s.RescanTemplate()
-			}
-
-			choices = choices>>1 | choices<<63
-
-			if s.Start() != start {
-				t.Fatalf("rescan moved the start from %d to %d", start, s.Start())
-			}
-
-			checkToken(t, s, text, previousEnd)
-			previousEnd = s.End()
+			checkToken(t, scanner, text, previousEnd)
+			previousEnd = scanner.End()
 		}
 
 		t.Fatalf("no EOF after %d tokens", len(text)+1)
 	})
 }
 
-func checkToken(t *testing.T, s *jsscan.Scanner, text string, previousEnd int) {
+func checkEOF(t *testing.T, scanner *jsscan.Scanner, text string) {
 	t.Helper()
 
-	start, end := s.Start(), s.End()
+	if scanner.Start() != len(text) || scanner.End() != len(text) {
+		t.Fatalf("EOF at [%d, %d], want %d", scanner.Start(), scanner.End(), len(text))
+	}
+}
+
+func rescanByChoice(t *testing.T, scanner *jsscan.Scanner, choices uint64) uint64 {
+	t.Helper()
+
+	start := scanner.Start()
+
+	if choices&1 != 0 {
+		scanner.RescanRegExp()
+		scanner.RescanTemplate()
+	}
+
+	if scanner.Start() != start {
+		t.Fatalf("rescan moved the start from %d to %d", start, scanner.Start())
+	}
+
+	return choices>>1 | choices<<63
+}
+
+func checkToken(t *testing.T, scanner *jsscan.Scanner, text string, previousEnd int) {
+	t.Helper()
+
+	start, end := scanner.Start(), scanner.End()
 	if start < previousEnd || end > len(text) || (end <= start && start != len(text)) {
 		t.Fatalf("token [%d, %d] after %d in %d bytes", start, end, previousEnd, len(text))
 	}
 
-	if s.Text() != text[start:end] {
-		t.Fatalf("Text %q, want %q", s.Text(), text[start:end])
+	if scanner.Text() != text[start:end] {
+		t.Fatalf("Text %q, want %q", scanner.Text(), text[start:end])
 	}
 }
 
@@ -514,19 +543,19 @@ export async function load(id: string): Promise<Item | undefined> {
 		strings.Index(sample, "} ("), strings.Index(sample, "})`"), strings.Index(sample, "}`)"),
 	}
 
-	s := jsscan.New(text)
+	scanner := jsscan.New(text)
 
 	for b.Loop() {
-		s.Reset(0)
+		scanner.Reset(0)
 
-		for kind := s.Scan(); kind != jsscan.EOF; kind = s.Scan() {
-			offset := s.Start() % len(sample)
+		for kind := scanner.Scan(); kind != jsscan.EOF; kind = scanner.Scan() {
+			offset := scanner.Start() % len(sample)
 			if offset == regExpStart {
-				s.RescanRegExp()
+				scanner.RescanRegExp()
 			}
 
 			if slices.Contains(templateStarts, offset) {
-				s.RescanTemplate()
+				scanner.RescanTemplate()
 			}
 		}
 	}

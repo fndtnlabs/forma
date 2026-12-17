@@ -18,6 +18,30 @@ func TestCoreNamesNoPreset(t *testing.T) {
 		"angular_blocks.go",
 	}
 	files := parseSources(t)
+	declared := presetDeclarations(t, files, presets)
+
+	for name, file := range files {
+		if slices.Contains(presets, name) {
+			continue
+		}
+
+		ast.Inspect(file, func(node ast.Node) bool {
+			if identifier, ok := node.(*ast.Ident); ok && declared[identifier.Name] != "" {
+				t.Errorf("%s uses %s from %s", name, identifier.Name, declared[identifier.Name])
+			}
+
+			return true
+		})
+	}
+}
+
+func presetDeclarations(
+	t *testing.T,
+	files map[string]*ast.File,
+	presets []string,
+) map[string]string {
+	t.Helper()
+
 	declared := map[string]string{}
 
 	for _, name := range presets {
@@ -33,19 +57,7 @@ func TestCoreNamesNoPreset(t *testing.T) {
 		}
 	}
 
-	for name, file := range files {
-		if slices.Contains(presets, name) {
-			continue
-		}
-
-		ast.Inspect(file, func(node ast.Node) bool {
-			if identifier, ok := node.(*ast.Ident); ok && declared[identifier.Name] != "" {
-				t.Errorf("%s uses %s from %s", name, identifier.Name, declared[identifier.Name])
-			}
-
-			return true
-		})
-	}
+	return declared
 }
 
 func parseSources(t *testing.T) map[string]*ast.File {
@@ -86,15 +98,23 @@ func declaredNames(declaration ast.Decl) []string {
 		var names []string
 
 		for _, spec := range current.Specs {
-			switch spec := spec.(type) {
-			case *ast.TypeSpec:
-				names = append(names, spec.Name.Name)
-			case *ast.ValueSpec:
-				for _, name := range spec.Names {
-					names = append(names, name.Name)
-				}
-			default:
-			}
+			names = append(names, specNames(spec)...)
+		}
+
+		return names
+	default:
+		return nil
+	}
+}
+
+func specNames(spec ast.Spec) []string {
+	switch current := spec.(type) {
+	case *ast.TypeSpec:
+		return []string{current.Name.Name}
+	case *ast.ValueSpec:
+		names := make([]string, 0, len(current.Names))
+		for _, name := range current.Names {
+			names = append(names, name.Name)
 		}
 
 		return names

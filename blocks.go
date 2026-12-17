@@ -70,13 +70,13 @@ func (b *builder) declaresBranch(name string) bool {
 	})
 }
 
-func (b *builder) popInside(index int, at Span) {
+func (b *builder) popInside(index int, span Span) {
 	if index < len(b.stack)-1 {
-		b.report(at.Start, at.End, ErrMisnestedEndTag)
+		b.report(span.Start, span.End, ErrMisnestedEndTag)
 	}
 
 	for index < len(b.stack)-1 {
-		b.pop(at.Start, nil)
+		b.pop(span.Start, nil)
 	}
 }
 
@@ -137,7 +137,7 @@ func (b *builder) addBlock(next *token) {
 		b.addBranch(next)
 	case blockEnd:
 		b.endBlock(next)
-	default:
+	case blockOpen:
 		b.openBlock(next)
 	}
 }

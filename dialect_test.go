@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/fndtn-sh/forma"
+	"github.com/fndtnlabs/forma"
 )
 
 func TestDialectFunctionsSeeEachTag(t *testing.T) {
@@ -72,20 +72,24 @@ func TestExpressionSyntaxes(t *testing.T) {
 	} {
 		document := forma.Parse(source, &forma.Dialect{Expressions: current.expressions})
 
-		got := 0
-
-		for element := range document.Elements() {
-			for _, child := range element.Children {
-				if _, ok := child.(*forma.Expression); ok {
-					got++
-				}
-			}
-		}
-
-		if got != current.want {
+		if got := childExpressions(document); got != current.want {
 			t.Errorf("%s: %d expressions, want %d", name, got, current.want)
 		}
 	}
+}
+
+func childExpressions(document *forma.Document) int {
+	count := 0
+
+	for element := range document.Elements() {
+		for _, child := range element.Children {
+			if _, ok := child.(*forma.Expression); ok {
+				count++
+			}
+		}
+	}
+
+	return count
 }
 
 func TestDialectCopiesKeepBlocks(t *testing.T) {
@@ -201,17 +205,7 @@ func sketch(source string, nodes []forma.Node) string {
 	for _, node := range nodes {
 		switch current := node.(type) {
 		case *forma.Element:
-			result.WriteString("<" + current.Name)
-
-			for _, attribute := range current.Attributes {
-				result.WriteString(" " + attribute.Name)
-
-				if attribute.Parts != nil {
-					result.WriteString("=" + sketch(source, attribute.Parts))
-				}
-			}
-
-			result.WriteString(">" + sketch(source, current.Children) + "</>")
+			result.WriteString(sketchElement(source, current))
 		case *forma.Expression:
 			result.WriteString("{" + source[current.Code.Start:current.Code.End] + "}")
 		case *forma.Text:
@@ -220,6 +214,24 @@ func sketch(source string, nodes []forma.Node) string {
 			result.WriteString("?")
 		}
 	}
+
+	return result.String()
+}
+
+func sketchElement(source string, element *forma.Element) string {
+	var result strings.Builder
+
+	result.WriteString("<" + element.Name)
+
+	for _, attribute := range element.Attributes {
+		result.WriteString(" " + attribute.Name)
+
+		if attribute.Parts != nil {
+			result.WriteString("=" + sketch(source, attribute.Parts))
+		}
+	}
+
+	result.WriteString(">" + sketch(source, element.Children) + "</>")
 
 	return result.String()
 }

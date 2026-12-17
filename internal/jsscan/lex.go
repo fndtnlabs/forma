@@ -68,28 +68,28 @@ func IsIDStart(r rune) bool {
 		!unicode.In(r, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
 }
 
-func IsIDContinue(r rune) bool {
-	if r == zeroWidthNonJoiner || r == zeroWidthJoiner || IsIDStart(r) {
+func IsIDContinue(char rune) bool {
+	if char == zeroWidthNonJoiner || char == zeroWidthJoiner || IsIDStart(char) {
 		return true
 	}
 
 	return unicode.In(
-		r,
+		char,
 		unicode.Mn,
 		unicode.Mc,
 		unicode.Nd,
 		unicode.Pc,
 		unicode.Other_ID_Continue,
 	) &&
-		!unicode.In(r, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
+		!unicode.In(char, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
 }
 
 func isLineSeparator(r rune) bool {
 	return r == lineSeparator || r == paragraphSeparator
 }
 
-func lineTerminatorLen(text string, i int) int {
-	c := byteAt(text, i)
+func lineTerminatorLen(text string, pos int) int {
+	c := byteAt(text, pos)
 	if c == '\n' || c == '\r' {
 		return 1
 	}
@@ -98,7 +98,7 @@ func lineTerminatorLen(text string, i int) int {
 		return 0
 	}
 
-	r, size := utf8.DecodeRuneInString(text[i:])
+	r, size := utf8.DecodeRuneInString(text[pos:])
 	if !isLineSeparator(r) {
 		return 0
 	}
@@ -123,111 +123,111 @@ func spaceLen(text string, i int) int {
 	return size
 }
 
-func skipTrivia(text string, i int) int {
-	for i < len(text) {
-		c := text[i]
+func skipTrivia(text string, pos int) int {
+	for pos < len(text) {
+		char := text[pos]
 
 		switch {
-		case c <= ' ' && asciiSpaces>>c&1 != 0:
-			i++
-		case c == '/':
-			end := commentEnd(text, i)
-			if end == i {
-				return i
+		case char <= ' ' && asciiSpaces>>char&1 != 0:
+			pos++
+		case char == '/':
+			end := commentEnd(text, pos)
+			if end == pos {
+				return pos
 			}
 
-			i = end
-		case c >= utf8.RuneSelf:
-			size := spaceLen(text, i)
+			pos = end
+		case char >= utf8.RuneSelf:
+			size := spaceLen(text, pos)
 			if size == 0 {
-				return i
+				return pos
 			}
 
-			i += size
+			pos += size
 		default:
-			return i
+			return pos
 		}
 	}
 
-	return i
+	return pos
 }
 
-func commentEnd(text string, i int) int {
-	switch byteAt(text, i+len("/")) {
+func commentEnd(text string, pos int) int {
+	switch byteAt(text, pos+len("/")) {
 	case '/':
-		return lineCommentEnd(text, i+len("//"))
+		return lineCommentEnd(text, pos+len("//"))
 	case '*':
-		end := strings.Index(text[i+len("/*"):], "*/")
+		end := strings.Index(text[pos+len("/*"):], "*/")
 		if end < 0 {
 			return len(text)
 		}
 
-		return i + len("/*") + end + len("*/")
+		return pos + len("/*") + end + len("*/")
 	default:
-		return i
+		return pos
 	}
 }
 
-func lineCommentEnd(text string, i int) int {
-	for i < len(text) {
-		c := text[i]
+func lineCommentEnd(text string, pos int) int {
+	for pos < len(text) {
+		c := text[pos]
 		if c == '\n' || c == '\r' {
-			return i
+			return pos
 		}
 
 		if c < utf8.RuneSelf {
-			i++
+			pos++
 
 			continue
 		}
 
-		r, size := utf8.DecodeRuneInString(text[i:])
+		r, size := utf8.DecodeRuneInString(text[pos:])
 		if isLineSeparator(r) {
-			return i
+			return pos
 		}
 
-		i += size
+		pos += size
 	}
 
-	return i
+	return pos
 }
 
-func identifierStartLen(text string, i int) int {
-	if i >= len(text) {
+func identifierStartLen(text string, pos int) int {
+	if pos >= len(text) {
 		return 0
 	}
 
-	if isASCIIIdentifierStart(text[i]) {
+	if isASCIIIdentifierStart(text[pos]) {
 		return 1
 	}
 
-	return unicodeLen(text, i, IsIDStart)
+	return unicodeLen(text, pos, IsIDStart)
 }
 
-func identifierPartLen(text string, i int) int {
-	if i >= len(text) {
+func identifierPartLen(text string, pos int) int {
+	if pos >= len(text) {
 		return 0
 	}
 
-	if isASCIIIdentifierPart(text[i]) {
+	if isASCIIIdentifierPart(text[pos]) {
 		return 1
 	}
 
-	return unicodeLen(text, i, IsIDContinue)
+	return unicodeLen(text, pos, IsIDContinue)
 }
 
 func unicodeLen(text string, i int, valid func(rune) bool) int {
-	r, size := utf8.DecodeRuneInString(text[i:])
-	if r == '\\' {
-		r, size = unicodeEscape(text[i:])
-		if r == '$' || r == '_' {
+	char, size := utf8.DecodeRuneInString(text[i:])
+	if char == '\\' {
+		char, size = unicodeEscape(text[i:])
+		if char == '$' || char == '_' {
 			return size
 		}
-	} else if r < utf8.RuneSelf {
+	} else if char < utf8.RuneSelf {
 		return 0
 	}
 
-	if size == 0 || !valid(r) {
+	if size == 0 || !valid(char) {
 		return 0
 	}
 
@@ -275,18 +275,18 @@ func hexValue(text string, most int) (rune, int) {
 	return rune(value), min(most, len(text))
 }
 
-func identifierEnd(text string, i int) int {
-	for i < len(text) && isASCIIIdentifierPart(text[i]) {
-		i++
+func identifierEnd(text string, pos int) int {
+	for pos < len(text) && isASCIIIdentifierPart(text[pos]) {
+		pos++
 	}
 
 	for {
-		size := identifierPartLen(text, i)
+		size := identifierPartLen(text, pos)
 		if size == 0 {
-			return i
+			return pos
 		}
 
-		i += size
+		pos += size
 	}
 }
 
@@ -311,22 +311,22 @@ func whileEnd(text string, i int, accept func(byte) bool) int {
 	return i
 }
 
-func numberEnd(text string, i int) int {
-	if text[i] != '0' {
-		return decimalEnd(text, i)
+func numberEnd(text string, pos int) int {
+	if text[pos] != '0' {
+		return decimalEnd(text, pos)
 	}
 
-	next := byteAt(text, i+len("0"))
+	next := byteAt(text, pos+len("0"))
 
 	if digit := radixDigit(next); digit != nil {
-		return bigIntEnd(text, whileEnd(text, i+len("0x"), digit))
+		return bigIntEnd(text, whileEnd(text, pos+len("0x"), digit))
 	}
 
 	if !isDigit(next) {
-		return decimalEnd(text, i)
+		return decimalEnd(text, pos)
 	}
 
-	end := whileEnd(text, i, isOctalDigit)
+	end := whileEnd(text, pos, isOctalDigit)
 	if !isDigit(byteAt(text, end)) {
 		return end
 	}
@@ -358,24 +358,24 @@ func decimalEnd(text string, i int) int {
 	return bigIntEnd(text, end)
 }
 
-func fractionEnd(text string, i int) (int, bool) {
+func fractionEnd(text string, pos int) (int, bool) {
 	integer := true
 
-	if byteAt(text, i) == '.' {
-		i = whileEnd(text, i+len("."), isDigitOrSeparator)
+	if byteAt(text, pos) == '.' {
+		pos = whileEnd(text, pos+len("."), isDigitOrSeparator)
 		integer = false
 	}
 
-	if byteAt(text, i)|asciiCaseBit != 'e' {
-		return i, integer
+	if byteAt(text, pos)|asciiCaseBit != 'e' {
+		return pos, integer
 	}
 
-	i += len("e")
-	if c := byteAt(text, i); c == '+' || c == '-' {
-		i += len("+")
+	pos += len("e")
+	if c := byteAt(text, pos); c == '+' || c == '-' {
+		pos += len("+")
 	}
 
-	return whileEnd(text, i, isDigitOrSeparator), false
+	return whileEnd(text, pos, isDigitOrSeparator), false
 }
 
 func bigIntEnd(text string, i int) int {
@@ -386,21 +386,21 @@ func bigIntEnd(text string, i int) int {
 	return i + len("n")
 }
 
-func stringEnd(text string, i int) int {
-	quote := text[i]
+func stringEnd(text string, pos int) int {
+	quote := text[pos]
 
-	for i++; i < len(text); i++ {
-		switch text[i] {
+	for pos++; pos < len(text); pos++ {
+		switch text[pos] {
 		case quote:
-			return i + 1
+			return pos + 1
 		case '\n', '\r':
-			return i
+			return pos
 		case '\\':
-			if strings.HasPrefix(text[i+1:], "\r\n") {
-				i++
+			if strings.HasPrefix(text[pos+1:], "\r\n") {
+				pos++
 			}
 
-			i++
+			pos++
 		default:
 		}
 	}
@@ -408,17 +408,17 @@ func stringEnd(text string, i int) int {
 	return len(text)
 }
 
-func templateEnd(text string, i int) (int, bool) {
-	for ; i < len(text); i++ {
-		switch text[i] {
+func templateEnd(text string, pos int) (int, bool) {
+	for ; pos < len(text); pos++ {
+		switch text[pos] {
 		case '`':
-			return i + 1, false
+			return pos + 1, false
 		case '$':
-			if byteAt(text, i+1) == '{' {
-				return i + len("${"), true
+			if byteAt(text, pos+1) == '{' {
+				return pos + len("${"), true
 			}
 		case '\\':
-			i++
+			pos++
 		default:
 		}
 	}
@@ -426,21 +426,21 @@ func templateEnd(text string, i int) (int, bool) {
 	return len(text), false
 }
 
-func regExpEnd(text string, i int) int {
+func regExpEnd(text string, pos int) int {
 	inClass := false
 
-	for ; i < len(text); i++ {
-		switch c := text[i]; {
-		case lineTerminatorLen(text, i) > 0:
-			return i
-		case c == '\\' && lineTerminatorLen(text, i+1) == 0:
-			i++
-		case c == '[':
+	for ; pos < len(text); pos++ {
+		switch char := text[pos]; {
+		case lineTerminatorLen(text, pos) > 0:
+			return pos
+		case char == '\\' && lineTerminatorLen(text, pos+1) == 0:
+			pos++
+		case char == '[':
 			inClass = true
-		case c == ']':
+		case char == ']':
 			inClass = false
-		case c == '/' && !inClass:
-			return flagsEnd(text, i+len("/"))
+		case char == '/' && !inClass:
+			return flagsEnd(text, pos+len("/"))
 		default:
 		}
 	}
@@ -448,45 +448,45 @@ func regExpEnd(text string, i int) int {
 	return len(text)
 }
 
-func flagsEnd(text string, i int) int {
-	for byteAt(text, i) != '\\' {
-		size := identifierPartLen(text, i)
+func flagsEnd(text string, pos int) int {
+	for byteAt(text, pos) != '\\' {
+		size := identifierPartLen(text, pos)
 		if size == 0 {
 			break
 		}
 
-		i += size
+		pos += size
 	}
 
-	return i
+	return pos
 }
 
-func punctuatorEnd(text string, i int) int {
-	rest := text[i:]
+func punctuatorEnd(text string, pos int) int {
+	rest := text[pos:]
 
 	switch rest[0] {
 	case '(', ')', '{', '}', '[', ']', ';', ',', ':', '~', '@':
-		return i + 1
+		return pos + 1
 	case '=', '!':
 		if strings.HasPrefix(rest, "=>") {
-			return i + len("=>")
+			return pos + len("=>")
 		}
 
-		return whileEnd(text[:min(i+len("!=="), len(text))], i+1, isEquals)
+		return whileEnd(text[:min(pos+len("!=="), len(text))], pos+1, isEquals)
 	case '.':
 		if strings.HasPrefix(rest, "...") {
-			return i + len("...")
+			return pos + len("...")
 		}
 
-		return i + len(".")
+		return pos + len(".")
 	case '?':
 		if strings.HasPrefix(rest, "?.") && !isDigit(byteAt(rest, len("?."))) {
-			return i + len("?.")
+			return pos + len("?.")
 		}
 	default:
 	}
 
-	return operatorEnd(text, i, rest[0])
+	return operatorEnd(text, pos, rest[0])
 }
 
 func isEquals(c byte) bool {

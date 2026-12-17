@@ -15,7 +15,14 @@ const (
 	replacementCharacter   = "\uFFFD"
 )
 
-func (b *builder) decode(start, end int, attribute bool) string {
+type referenceSite int
+
+const (
+	inText referenceSite = iota
+	inAttribute
+)
+
+func (b *builder) decode(start, end int, site referenceSite) string {
 	text := b.source[start:end]
 	if !strings.Contains(text, "&") {
 		return text
@@ -33,7 +40,7 @@ func (b *builder) decode(start, end int, attribute bool) string {
 
 		decoded.WriteString(b.source[position : position+ampersand])
 
-		value, next := b.reference(position+ampersand, end, attribute)
+		value, next := b.reference(position+ampersand, end, site)
 		decoded.WriteString(value)
 
 		position = next
@@ -42,7 +49,7 @@ func (b *builder) decode(start, end int, attribute bool) string {
 	return decoded.String()
 }
 
-func (b *builder) reference(start, end int, attribute bool) (string, int) {
+func (b *builder) reference(start, end int, site referenceSite) (string, int) {
 	if start+1 < end && b.source[start+1] == '#' {
 		return b.numericReference(start, end)
 	}
@@ -60,7 +67,7 @@ func (b *builder) reference(start, end int, attribute bool) (string, int) {
 		return "&", nameEnd
 	}
 
-	if value, next, ok := b.legacyReference(start, nameEnd, end, attribute); ok {
+	if value, next, ok := b.legacyReference(start, nameEnd, end, site); ok {
 		return value, next
 	}
 
@@ -90,14 +97,15 @@ func (b *builder) terminatedReference(start, nameEnd int) (string, bool) {
 	return "", false
 }
 
-func (b *builder) legacyReference(start, nameEnd, end int, attribute bool) (string, int, bool) {
+func (b *builder) legacyReference(start, nameEnd, end int, site referenceSite) (string, int, bool) {
 	for next := min(nameEnd, start+1+longestLegacyReference); next > start+1; next-- {
 		value, ok := namedReference(b.source[start+1 : next])
 		if !ok {
 			continue
 		}
 
-		if attribute && next < end && (b.source[next] == '=' || isAlphanumeric(b.source[next])) {
+		if site == inAttribute && next < end &&
+			(b.source[next] == '=' || isAlphanumeric(b.source[next])) {
 			return b.source[start:next], next, true
 		}
 
