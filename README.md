@@ -1,26 +1,24 @@
-# forma
+<div align="center">
+  <h1>forma</h1>
+  <p>A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup.</p>
+</div>
 
-A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup, for tools that read and
-rewrite source: linters, formatters and codemods.
+**forma** parses markup for Go tools that read and rewrite source: linters, formatters and codemods. Every node carries its byte span, and the tree is the one the source spells, not the one a browser builds. `Parse` never fails: it reports every place where a browser or the framework's compiler would restructure or reject the markup, and is **never laxer than the reference parser** of each language. Expressions inside the markup are delimited, not parsed, and the module has no dependencies outside the standard library.
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/fndtnlabs/forma.svg)](https://pkg.go.dev/github.com/fndtnlabs/forma)
-[![CI](https://github.com/fndtnlabs/forma/actions/workflows/ci.yml/badge.svg)](https://github.com/fndtnlabs/forma/actions/workflows/ci.yml)
+## Getting Started
 
-Every node carries its byte span, and the tree is the one the source spells, not the one a
-browser builds. `Parse` never fails: it reports every place where a browser or the framework's
-compiler would restructure or reject the markup, and is never laxer than the reference parser of
-each language. Expressions inside the markup are delimited, not parsed. No dependencies outside
-the standard library.
+Requirements: Go 1.26 or later.
 
-## Install
+> [!WARNING]
+> Under active development. Expect breaking changes between versions — pin an exact version with `go get github.com/fndtnlabs/forma@<version>`.
 
 ```sh
 go get github.com/fndtnlabs/forma@latest
 ```
 
-forma supports the two latest Go releases, Go 1.26 and 1.27.
-
 ## Usage
+
+Parse a document, then read its errors and walk its elements:
 
 ```go
 source := "<ul>\n  <li>One\n  <li>Two</li>\n</ul>"
@@ -42,11 +40,12 @@ li {7 30}
 li {17 29}
 ```
 
-`forma.Vue()`, `forma.Astro()`, `forma.Svelte()` and `forma.Angular()` read the other
-languages, and a `forma.Dialect`'s fields describe a language of your own. See the
-[package documentation](https://pkg.go.dev/github.com/fndtnlabs/forma) for the tree, the dialects
-and every error code.
+`forma.Vue()`, `forma.Astro()`, `forma.Svelte()` and `forma.Angular()` read the other languages, and a `forma.Dialect`'s fields describe a language of your own.
+
+## Documentation
+
+The [package documentation](https://pkg.go.dev/github.com/fndtnlabs/forma) covers the tree, the dialects and every error code. [AGENTS.md](AGENTS.md) describes the parser's principles and the rules for changing it. [NOTICE.md](NOTICE.md) lists the vendored test data with its pins and licenses.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Test data credits and their licenses are in [NOTICES.md](NOTICES.md).
+[MIT](LICENSE) © Lucas Castro

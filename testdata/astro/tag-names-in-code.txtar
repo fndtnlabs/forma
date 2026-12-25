@@ -1,0 +1,30 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript read the name of a tag that starts markup in code as a
+JavaScript identifier, so _A, $a and é are elements there, and Astro reads the name of an end tag
+the same way; in content a < before anything but an ASCII letter is text. Astro renders _A, $a and
+É as HTML, where a browser reads their < as text, so they are reported, a deliberate stricter
+deviation; é.b holds a dot, so it is a component and valid.
+-- input --
+{<_A x/>}{< $a>y</ $a>}{<É/>}{<é.b></é.b>}{<><_A/></>}
+<p></_A></p>
+-- tree --
+{} 0..9 code 1..8 sole markup 1..8
+  <_A> 1..8 open-end 8 self-closing
+    @x 5..6
+{} 9..23 code 10..22 sole markup 10..22
+  <$a> 10..22 open-end 15 end-tag 16..22
+    "y" 15..16
+{} 23..30 code 24..29 sole markup 24..29
+  <É> 24..29 open-end 29 self-closing
+{} 30..45 code 31..44 sole markup 31..44
+  <é.b> 31..44 open-end 37 end-tag 37..44
+{} 45..57 code 46..56 markup 46..56
+  "<_A/>" 48..53
+"\n" 57..58
+<p> 58..70 open-end 61 end-tag 66..70
+"\n" 70..71
+-- errors --
+1..2 invalid-first-character-of-tag-name "<"
+10..11 invalid-first-character-of-tag-name "<"
+24..25 invalid-first-character-of-tag-name "<"
+48..49 invalid-first-character-of-tag-name "<"
+61..66 end-tag-without-open-element "</_A>"

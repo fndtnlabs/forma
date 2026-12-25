@@ -1,0 +1,17 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript read the name of a tag as JavaScript tokens, so space and
+comments may stand around the dots of a member name. compiler-rs matches end tags to start tags by
+the name as written, space included.
+-- input --
+<A . b /* c */ .d<e>/>{<A .b>x</A .b>}<A.b></A .b><a b.c/>
+-- tree --
+<A . b /* c */ .d> 0..22 open-end 22 self-closing
+{} 22..38 code 23..37 sole markup 23..37
+  <A .b> 23..37 open-end 29 end-tag 30..37
+    "x" 29..30
+<A.b> 38..59 open-end 43
+  <a> 50..58 open-end 58 self-closing
+    @b.c 53..56
+  "\n" 58..59
+-- errors --
+38..43 missing-end-tag "<A.b>"
+43..50 end-tag-without-open-element "</A .b>"

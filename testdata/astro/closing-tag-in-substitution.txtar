@@ -1,0 +1,12 @@
+@astrojs/compiler-rs 0.5.3 reads the / of </b> as the start of a regular expression, which holds the
+} and the ` after it, so the --- below stands in the ${} and closes nothing. Astro renders the
+frontmatter as text; forma reports it.
+-- input --
+---
+const a = `${<b>c</b>}`;
+---
+<p/>
+-- tree --
+--- 0..38 code 3..38
+-- errors --
+0..3 eof-in-frontmatter "---"

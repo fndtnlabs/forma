@@ -1,0 +1,33 @@
+@astrojs/compiler-rs 0.5.3 reads the inside of a tag as JavaScript tokens, so // and /* */ comments
+may stand between the attributes, before the = of an attribute, around type arguments, between the
+/ and > of a self-closing tag, around the name of an end tag, and between the < and the name of a
+tag that starts markup in code. Element.Comments holds those around the attributes.
+-- input --
+<A /* > */ b // />
+/>
+<p // }
+>x</ /* > */ p /* > */>
+{</* } */ A c={d}/* > *//>}<A/* > */<b>/ // >
+><p a /* > */ = 'b' /* > */></p>
+-- tree --
+<A> 0..21 open-end 21 self-closing
+  @b 11..12
+  // 3..10
+  // 13..18
+"\n" 21..22
+<p> 22..53 open-end 31 end-tag 32..53
+  // 25..29
+  "x" 31..32
+"\n" 53..54
+{} 54..81 code 55..80 sole markup 55..80
+  <A> 55..80 open-end 80 self-closing
+    @c 66..71
+      {} 68..71 code 69..70
+    // 71..78
+<A> 81..101 open-end 101 self-closing
+  // 83..90
+<p> 101..132 open-end 128 end-tag 128..132
+  @a 104..119 value 117..118 "b"
+  // 120..127
+"\n" 132..133
+-- errors --

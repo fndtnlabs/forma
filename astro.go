@@ -2,7 +2,6 @@ package forma
 
 import (
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -11,14 +10,19 @@ import (
 // elements hold raw text, title and textarea hold markup, and math elements are verbatim; a }
 // that closes an expression starting with markup reports eof-in-expression after a </math>.
 // Tags may hold space after a / or after the < of markup in code, as in </ div>, <A/ > and
-// {< A/>}, and type arguments after their name, as in <A<T>>. Browser repairs are reported
-// except around components, whose names start with an upper case letter or hold a dot, <slot>,
-// and processed <style> elements, which Astro moves into the head.
+// {< A/>}, comments wherever JavaScript allows them around their name and attributes, as in
+// <A /* b */ c>, and type arguments after their name, as in <A<T>>. The name of a tag that starts markup
+// in code may start as an identifier does, as in {<_A/>}, which reports
+// invalid-first-character-of-tag-name unless it is a component, because a browser reads the
+// rendered < as text. Browser repairs are reported except around components, whose names start
+// with an upper case ASCII letter or hold a dot, <slot>, and processed <style> elements, which
+// Astro moves into the head.
 func Astro() *Dialect {
 	return &Dialect{
 		Content:        astroContent,
 		Expressions:    JavaScript{},
 		Frontmatter:    true,
+		TagComments:    true,
 		Fragments:      true,
 		BrowserRepairs: true,
 		Verbatim:       astroVerbatim,
@@ -27,15 +31,14 @@ func Astro() *Dialect {
 	}
 }
 
-func astroRules() *presetRules {
-	return &presetRules{
+func astroRules() presetRules {
+	return presetRules{
 		readsTextAfter: func(element *Element) bool {
 			return element.Name == mathElement
 		},
-		tagNameStop:      "<",
 		solidusSpace:     true,
 		tagTypeArguments: true,
-		codeTagSpace:     true,
+		jsxNames:         true,
 	}
 }
 
@@ -66,7 +69,7 @@ func astroRendering(tag Tag) Rendering {
 		return RenderedUnknown
 	default:
 		if first, _ := utf8.DecodeRuneInString(tag.Name); strings.Contains(tag.Name, ".") ||
-			unicode.IsUpper(first) {
+			'A' <= first && first <= 'Z' {
 			return RenderedUnknown
 		}
 

@@ -1,0 +1,13 @@
+@astrojs/compiler-rs 0.5.3 reads no markup while it looks for the closing fence, so a --- that starts
+a line of an element outside a template closes the frontmatter.
+-- input --
+---
+const a = <b>
+---
+<p/>
+-- tree --
+--- 0..21 code 3..18
+"\n" 21..22
+<p> 22..26 open-end 26 self-closing
+"\n" 26..27
+-- errors --

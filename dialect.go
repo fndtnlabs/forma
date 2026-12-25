@@ -23,8 +23,8 @@ type Dialect struct {
 	Frontmatter bool
 	// Fragments reads <> and </>.
 	Fragments bool
-	// TagComments reads // and /* */ comments between the attributes of a start tag into
-	// [Element.Comments].
+	// TagComments reads // and /* */ comments between the name, type arguments and attributes of
+	// a start tag into [Element.Comments].
 	TagComments bool
 	// TagSpace reports the characters that separate the name, attributes and values of a tag. It
 	// is asked only about control characters, space and non-ASCII characters; nil means HTML's
@@ -45,7 +45,7 @@ type Dialect struct {
 	// written.
 	Rendering func(Tag) Rendering
 
-	rules *presetRules
+	rules presetRules
 }
 
 // Names is how a dialect treats the case of element names. Attribute names keep their case.
@@ -179,8 +179,9 @@ type Directive struct {
 	// NameEnd lists the characters that end the name after Prefix, such as the : before a Vue
 	// argument or the | before Svelte's modifiers.
 	NameEnd string
-	// DynamicArgument reports missing-dynamic-argument-end for an attribute name with a [ and no
-	// ] after it, as in v-bind:[key.
+	// DynamicArgument reads [ in an attribute name as the start of an argument in code, whose
+	// quotes and < are not reported, as in v-bind:[a['b']]. A name with no ] after its last [, as
+	// in v-bind:[key, reports missing-dynamic-argument-end.
 	DynamicArgument bool
 	// ExpressionValue requires a value to be one expression, as in on:click={go} or
 	// on:click="{go}", or reports invalid-directive-value. It is checked only when
@@ -201,31 +202,32 @@ type ImpliedEnds struct {
 }
 
 type presetRules struct {
-	duplicateKey        func(b *builder, attribute *Attribute) string
-	attribute           func(b *builder, written *Attribute, previous []Attribute)
-	plainTag            func(b *builder, name string) bool
-	startTag            func(b *builder, element *Element)
-	closed              func(b *builder, element *Element)
-	text                func(b *builder, at Span)
-	namespaceOf         func(b *builder, written string) namespace
-	rendering           func(b *builder, name string, rendering Rendering) Rendering
-	attributeName       func(b *builder, start int)
-	attributeValue      func(b *builder, written *Attribute)
-	rawEnd              func(b *builder, name string) int
-	undecodedWithin     func(element *Element) bool
-	leadingLineBreak    func(name string) bool
-	readsTextAfter      func(element *Element) bool
-	blocks              func() *blockSyntax
-	tagNameStop         string
-	solidusSpace        bool
-	tagTypeArguments    bool
-	codeTagSpace        bool
-	skipDirectivesAfter string
-	entities            map[string]string
-	exactRawEnd         bool
-	bareDoctype         bool
-	rejectsCDATA        bool
-	strictReferences    bool
+	duplicateKey      func(b *builder, attribute *Attribute) string
+	attribute         func(b *builder, written *Attribute)
+	plainTag          func(b *builder, name string) bool
+	startTag          func(b *builder, element *Element)
+	surround          func(b *builder, opened *frame) surroundings
+	closed            func(b *builder, element *Element)
+	text              func(b *builder, at Span)
+	namespaceOf       func(b *builder, written string) namespace
+	rendering         func(b *builder, name string, rendering Rendering) Rendering
+	attributeName     func(b *builder, start int)
+	attributeValue    func(b *builder, written *Attribute)
+	rawEnd            func(b *builder, name string) int
+	undecodedWithin   func(element *Element) bool
+	leadingLineBreak  func(name string) bool
+	readsTextAfter    func(element *Element) bool
+	blocks            func() *blockSyntax
+	tagNameStop       string
+	solidusSpace      bool
+	tagTypeArguments  bool
+	jsxNames          bool
+	verbatimAttribute string
+	entities          map[string]string
+	exactRawEnd       bool
+	bareDoctype       bool
+	rejectsCDATA      bool
+	strictReferences  bool
 }
 
 func (b *builder) duplicateKey(attribute *Attribute) string {
@@ -253,24 +255,24 @@ func (b *builder) dropsLeadingLineBreak(name string) bool {
 	return b.rules.leadingLineBreak(name)
 }
 
-func (dialect *Dialect) content(tag *Tag) Content {
-	if dialect.Content == nil {
+func (d *Dialect) content(tag *Tag) Content {
+	if d.Content == nil {
 		return Normal
 	}
 
-	return dialect.Content(*tag)
+	return d.Content(*tag)
 }
 
-func (dialect *Dialect) verbatim(tag *Tag) bool {
-	return dialect.Verbatim != nil && dialect.Verbatim(*tag)
+func (d *Dialect) verbatim(tag *Tag) bool {
+	return d.Verbatim != nil && d.Verbatim(*tag)
 }
 
-func (dialect *Dialect) rendering(tag *Tag) Rendering {
-	if dialect.Rendering == nil {
+func (d *Dialect) rendering(tag *Tag) Rendering {
+	if d.Rendering == nil {
 		return RenderedAsWritten
 	}
 
-	return dialect.Rendering(*tag)
+	return d.Rendering(*tag)
 }
 
 func (b *builder) rendering(tag *Tag) Rendering {

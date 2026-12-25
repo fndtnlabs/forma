@@ -1,12 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
 
-const [installed, ...roots] = Bun.argv.slice(2);
-if (installed === undefined || roots.length === 0) {
-  throw new Error("usage: bun svelte-reference.ts <folder with svelte installed> <svelte checkout | sveltekit checkout | tokenizer tests>...");
-}
+import { compile, parse, VERSION } from "svelte/compiler";
 
-const { parse, compile, VERSION } = await import(join(installed, "node_modules/svelte/src/compiler/index.js"));
+import { byteOffset, checkouts, filesIn, tokenizerInputs } from "./inputs.ts";
+
+const roots = checkouts("svelte", "kit");
 
 const semantic = new Set([
   "animation_duplicate", "animation_invalid_placement", "animation_missing_key",
@@ -49,37 +47,13 @@ function isSemantic(code: string) {
     code.startsWith("svelte_options_");
 }
 
-function svelteFiles(root: string, found: Map<string, string>) {
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const path = join(root, entry.name);
-    if (entry.isDirectory()) svelteFiles(path, found);
-    else if (entry.isFile() && entry.name.endsWith(".svelte")) found.set(readFileSync(path, "utf-8"), path);
-  }
-}
-
-function tokenizerInputs(root: string, found: Map<string, string>) {
-  for (const file of readdirSync(root).filter((name) => name.endsWith(".test")).sort()) {
-    const suite = JSON.parse(readFileSync(join(root, file), "utf-8"));
-    for (const test of [...(suite.tests ?? []), ...(suite.xmlViolationTests ?? [])]) {
-      if (!test.doubleEscaped && (test.initialStates ?? ["Data state"]).includes("Data state")) {
-        found.set(test.input, join(root, file));
-      }
-    }
-  }
-}
-
 function inputs() {
   const found = new Map<string, string>();
-  for (const root of roots) {
-    if (readdirSync(root).some((name) => name.endsWith(".test"))) tokenizerInputs(root, found);
-    else svelteFiles(root, found);
+  for (const path of roots.flatMap(filesIn)) {
+    if (path.endsWith(".svelte")) found.set(readFileSync(path, "utf-8"), path);
   }
+  for (const [input, path] of tokenizerInputs()) found.set(input, path);
   return found;
-}
-
-function byteOffset(text: string, index: number) {
-  return Buffer.byteLength(text.slice(0, index), "utf-8");
 }
 
 type Failure = { code: string; start: number; end: number; message: string; style: boolean };
@@ -131,15 +105,11 @@ for (const [source, path] of inputs()) {
     for (const code of result.warnings) warnings.add(code);
   }
   const syntax = failures.filter((failure) => !failure.style && !isSemantic(failure.code));
-  const origin = roots.reduce((best, root) => {
-    const candidate = relative(join(root, ".."), path);
-    return candidate.length < best.length ? candidate : best;
-  }, path);
   console.log(JSON.stringify({
     dialect: "svelte",
     source,
     errors: syntax.map((failure) => [failure.start, failure.end]),
-    origin,
+    origin: path,
     failures,
     warnings: [...warnings].sort(),
   }));

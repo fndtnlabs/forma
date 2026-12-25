@@ -5,13 +5,12 @@ linters:
         modules:
           allow:
             - github.com/fndtnlabs/forma
+    varnamelen:
+      ignore-decls:
+        - b *builder
   exclusions:
     rules:
-      - path: _test\.go$
+      - path: ^conformance_reference_test\.go$
         linters:
           - gochecknoglobals
-        text: "^(update|reference) is a global variable"
-      - path: ^example_test\.go$
-        linters:
-          - revive
-        text: "^unhandled-error: Unhandled error in call to function fmt\\.Print(f|ln)?$"
+        text: "^reference is a global variable"

@@ -4,41 +4,38 @@ A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup. It builds th
 
 ## Principles
 
-- **Never laxer than the reference.** Every input the dialect's reference rejects for a syntax reason reports at least one error: parse5 (HTML), `@vue/compiler-dom`, `@astrojs/compiler-rs`, `svelte`, `@angular/compiler`. Stricter is allowed only with the reason written in the golden header or `testdata/conformance/divergences.txt`. An error on valid input is a bug.
+- **Never laxer than the reference.** Every input the dialect's reference rejects for a syntax reason reports at least one error: parse5 (HTML), `@vue/compiler-dom`, `@astrojs/compiler-rs`, `svelte`, `@angular/compiler`. Stricter is allowed only with the reason written in the golden's first lines or in the `divergences.txt` of a suite. An error on valid input is a bug.
 - **Literal tree.** Browser repairs are reported, never applied: no popping, moving or renaming nodes.
 - **Parse phase only.** Check what each compiler's parse phase checks; expression code and analysis-phase semantics belong to tools.
-- **Lossless spans.** Every `Span` slices exactly its source.
-- **Generic core.** Core files never test which dialect is active; language behaviour enters through `Dialect` fields, expression syntaxes and a preset's `presetRules`. `TestCoreNamesNoPreset` fails when a core file names an identifier declared in a preset file.
+- **Linear time.** No token walks the open elements, their children or the rest of the source: what is open answers from `frameStack` and `surroundings`, and a scan that can run twice over the same text keeps its result by position.
 
 ## Commands
 
-- Finish only when `task ready` and `GOTOOLCHAIN=go1.26.0 go test ./...` pass; `go.mod` targets Go 1.26, so use no newer API.
-- The shared tasks (`lint-config`, `fmt`, `lint`, `test`, `ready`) come from the `fndtnlabs/ci` release that `Taskfile.yml` includes, pinned by its checksum; the Taskfile adds `build`, `fuzz` and `bench`.
-- `.golangci.yml` is generated: `task lint-config` merges that release's `base.yml` with `.golangci.local.yml`, and `lint` and `fmt` run it first. Change the local file, never the generated one, and commit both.
-- One golden: `go test -run 'TestGoldens/^<dialect>$/^<name>$' .`. Add `-update` to rewrite it from the code's output, then read the `testdata/` diff before keeping it.
-- `go test -run TestTokenizerConformance -update .` rewrites `testdata/conformance/divergences.txt`; a new `unexplained` entry fails until you write its reason.
-- `task bench`: allocations per file must not rise.
+- Finish only when `task ready` passes.
+- Run `GOWORK=off GOTOOLCHAIN=go1.26.0 go test ./...` after using another API of the standard library: `go.mod` targets Go 1.26, and `task ready` runs on the installed Go.
+- One golden: `go test -run 'TestGoldens/^<dialect>$/^<name>$' .`, with `-update` to rewrite it.
+- `go test -run TestConformanceHTML5Lib -update .` rewrites the suite's `divergences.txt`; a new `unexplained` entry fails until you write its reason.
+- Regenerate `testdata/conformance/reference/<dialect>.jsonl` from the reference parser: run `bun install` in that folder, check out the sources at the commits of `NOTICE.md`, write the output of `bun generate-<dialect>.ts` (it prints its usage when run without arguments) to a rows file, then run `go test -run TestConformanceReference -reference <rows> .`. It rewrites only the dialects the rows hold; read the diff before keeping it.
+- `task bench`: time and allocations per file.
 
 ## Architecture
 
 | What | Where |
 | --- | --- |
-| Behaviour of one language | its preset files: `html.go`, `vue.go`, `astro.go`, `svelte.go`, `svelte_blocks.go`, `angular.go`, `angular_blocks.go` |
-| Behaviour two dialects share or a `Dialect` field describes | the core files, reached from presets through `presetRules` hooks |
-| A new error code | `errors.go`, its doc comment and `ErrorCodes()`, under its WHATWG name when one exists |
-| Code that needs no type of the package | `internal/` |
+| What is open, and what stands around it | `frames.go`; the scopes a browser gives it, `scopes.go` |
+| Where an expression ends | `expressions.go`, `operands.go`, `interpolation.go` and `typearguments.go`, over the JavaScript tokens of `internal/jsscan` |
+| The blocks of Svelte and Angular | `blocks.go` opens, branches and closes them; `svelte_blocks.go` and `angular_blocks.go` read their headers |
 
-- Nested parsing goes through `builder.nested`, which caps depth and reports `nesting-too-deep`.
-
-## Conventions
-
-- Write doc comments only on exported identifiers and the package clause; write no other comments.
+- Nested parsing goes through `builder.nested`, which caps the depth and reports `nesting-too-deep`.
 
 ## Testing
 
-- A behaviour change adds a golden under `testdata/<dialect>/` that fails without it, whose first lines say why the output is right.
-- `testdata/conformance/*.jsonl` hold must-report inputs; vendor them only from MIT or BSD sources, adding the source and its license text to `NOTICES.md`.
+- A fix starts with a test that fails without it.
+- A behaviour change adds a golden under `testdata/<dialect>/`.
+- A construct that is read again, looked up among what is open or searched for ahead gets a case in `scale_test.go`.
+- `testdata/conformance/reference/*.jsonl` hold inputs that must report an error. Vendor them only from MIT or BSD sources, adding the source and its pin to `NOTICE.md` and its text to the folder's `LICENSE`.
+- Never edit `testdata/conformance/html5lib/*.test`; record a difference in its `divergences.txt`.
 
 ## References
 
-- `testdata/conformance/README.md`: before regenerating conformance fixtures.
+- `../GO_ARCHITECTURE.md`: the standard of every fndtn Go repository, kept in the folder that holds them. Read it before writing Go here.

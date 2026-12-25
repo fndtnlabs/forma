@@ -1,0 +1,20 @@
+Astro finds the closing fence wherever it stands on its line (compiler-rs 0.5.3,
+crates/oxc_parser/src/astro/parse.rs, find_closing_fence), so spaces and tabs before it only end
+the code; one in a template or a comment closes nothing.
+-- input --
+---
+const a = `
+  ---
+`;
+/*
+  ---
+*/
+	 ---
+<p>{a}</p>
+-- tree --
+--- 0..42 code 3..39
+"\n" 42..43
+<p> 43..53 open-end 46 end-tag 49..53
+  {} 46..49 code 47..48
+"\n" 53..54
+-- errors --

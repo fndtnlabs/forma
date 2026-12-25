@@ -3,6 +3,7 @@ package forma
 import "slices"
 
 const (
+	ifBlock      = "if"
 	elseBranch   = "else"
 	elseIfBranch = "else if"
 )
@@ -66,24 +67,16 @@ func (b *builder) kindOf(name string) *blockKind {
 
 func (b *builder) declaresBranch(name string) bool {
 	return slices.ContainsFunc(b.blocks.kinds, func(kind blockKind) bool {
-		return kind.branch(name) != nil
+		return kind.branch(name) >= 0
 	})
 }
 
 func (b *builder) popInside(index int, span Span) {
-	if index < len(b.stack)-1 {
+	if index < len(b.stack.frames)-1 {
 		b.report(span.Start, span.End, ErrMisnestedEndTag)
 	}
 
-	for index < len(b.stack)-1 {
-		b.pop(span.Start, nil)
-	}
-}
-
-func (b *builder) openBlockIndex(name string) int {
-	return b.innermostOpen(func(open *frame) bool {
-		return open.block != nil && (open.block.Name == name || name == "")
-	})
+	b.popAbove(index, span.Start)
 }
 
 func (b *builder) opensBlock(content *readMode) bool {
@@ -108,19 +101,35 @@ func (b *builder) settlePendingBlock() bool {
 	return b.blocks != nil && b.blocks.settle != nil && b.blocks.settle(b)
 }
 
-func (kind *blockKind) branch(name string) *branchKind {
-	if kind == nil {
-		return nil
+func (k *blockKind) branch(name string) int {
+	if k == nil {
+		return -1
 	}
 
-	index := slices.IndexFunc(kind.branches, func(branch branchKind) bool {
+	return slices.IndexFunc(k.branches, func(branch branchKind) bool {
 		return branch.name == name
 	})
-	if index < 0 {
-		return nil
+}
+
+type branchSet uint8
+
+func (s branchSet) with(branch int) branchSet {
+	if branch < 0 {
+		return s
 	}
 
-	return &kind.branches[index]
+	return s | 1<<branch
+}
+
+func (s branchSet) endsBefore(kind *blockKind, branch int) bool {
+	for index := range kind.branches {
+		previous := &kind.branches[index]
+		if s&(1<<index) != 0 && (previous.last || index == branch && previous.unique) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (b *builder) addBlock(next *token) {
@@ -171,13 +180,17 @@ func (b *builder) openBlock(next *token) {
 		return
 	}
 
-	b.stack = append(b.stack, &frame{
+	opened := b.stack.spare()
+	*opened = frame{
 		block:     block,
-		implied:   tag.implied,
+		children:  &block.Branches[0].Children,
+		branches:  branchSet(0).with(kind.branch(tag.implied)),
 		content:   b.mode(),
 		verbatim:  b.inVerbatim(),
+		undecoded: b.inUndecoded(),
 		elsewhere: b.renderedElsewhere(),
-	})
+	}
+	b.push(opened)
 }
 
 func (b *builder) addBranch(next *token) {
@@ -188,7 +201,7 @@ func (b *builder) addBranch(next *token) {
 		return
 	}
 
-	top := b.top()
+	top := b.stack.top()
 	if top == nil || top.block == nil {
 		b.report(next.Start, next.End, ErrMisplacedBranch)
 
@@ -198,13 +211,13 @@ func (b *builder) addBranch(next *token) {
 	kind := b.kindOf(top.block.Name)
 
 	branch := kind.branch(tag.name)
-	if branch == nil {
+	if branch < 0 {
 		b.report(next.Start, next.End, ErrMisplacedBranch)
 
 		return
 	}
 
-	if !tag.lenient && top.repeats(kind, branch) {
+	if !tag.lenient && top.branches.endsBefore(kind, branch) {
 		b.report(next.Start, next.End, ErrDuplicateBranch)
 	}
 
@@ -221,25 +234,8 @@ func (b *builder) addBranch(next *token) {
 		OpenEnd:  next.End,
 		Leading:  tag.leading,
 	})
-}
-
-func (open *frame) repeats(kind *blockKind, branch *branchKind) bool {
-	ends := func(name string) bool {
-		previous := kind.branch(name)
-
-		return previous != nil && (previous.last || name == branch.name && branch.unique)
-	}
-	if ends(open.implied) {
-		return true
-	}
-
-	for index := range open.block.Branches[1:] {
-		if ends(open.block.Branches[index+1].Name) {
-			return true
-		}
-	}
-
-	return false
+	top.branches = top.branches.with(branch)
+	top.children = &block.Branches[len(block.Branches)-1].Children
 }
 
 func (b *builder) endBlock(next *token) {

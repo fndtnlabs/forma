@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
 const (
@@ -42,6 +44,7 @@ type token struct {
 	name        string
 	nameSpan    Span
 	attributes  []Attribute
+	verbatim    bool
 	selfClosing bool
 	text        string
 	expression  *Expression
@@ -155,7 +158,7 @@ func (b *builder) rawEndTag(content *readMode) token {
 	start := b.pos
 	b.pos += b.rules.rawEnd(b, content.rawEnd)
 
-	return token{Span: Span{start, b.pos}, kind: tokenEnd, name: b.top().element.Name}
+	return token{Span: Span{start, b.pos}, kind: tokenEnd, name: b.stack.top().element.Name}
 }
 
 func (b *builder) stopsText(content readMode) bool {
@@ -261,8 +264,17 @@ func (b *builder) sameName(open, closing string) bool {
 	return asciiEqualFold(open, closing)
 }
 
+func (b *builder) comparableName(name string) string {
+	if b.dialect.Names == Exact {
+		return name
+	}
+
+	return asciiLower(name)
+}
+
 func (b *builder) markup() (token, bool) {
 	start := b.pos
+	inCode := b.codeTag
 	gap := b.codeTagSpace()
 
 	switch next := b.peek(1 + gap); {
@@ -276,7 +288,7 @@ func (b *builder) markup() (token, bool) {
 		return b.bogusComment(start), true
 	case next == '/':
 		return b.endTag()
-	case isAlpha(next):
+	case isLetter(next), inCode && b.startsIdentifier(len("<")+gap):
 		b.pos += len("<") + gap
 
 		return b.tag(start, tokenStart), true
@@ -306,7 +318,7 @@ func (b *builder) endTag() (token, bool) {
 	gap := b.endTagSpace()
 
 	switch next := b.peek(len("</") + gap); {
-	case isAlpha(next):
+	case isLetter(next), b.rules.jsxNames && b.startsIdentifier(len("</")+gap):
 		b.pos += len("</") + gap
 		closing := b.tag(start, tokenEnd)
 
@@ -342,7 +354,7 @@ func (b *builder) endTag() (token, bool) {
 }
 
 func (b *builder) endTagSpace() int {
-	if !b.rules.solidusSpace {
+	if !b.rules.solidusSpace || b.peek(len("</")) == '/' {
 		return 0
 	}
 
@@ -350,12 +362,20 @@ func (b *builder) endTagSpace() int {
 }
 
 func (b *builder) gapBeforeName(opener string) int {
-	gap := b.tagSpaceRun(b.pos + len(opener))
-	if next := b.peek(len(opener) + gap); !isAlpha(next) && (next != '>' || !b.dialect.Fragments) {
-		return 0
+	from := b.pos + len(opener)
+	next := b.codeScanner().TriviaEnd(from)
+
+	if b.startsIdentifier(next-b.pos) || b.byteAt(next) == '>' && b.dialect.Fragments {
+		return next - from
 	}
 
-	return gap
+	return 0
+}
+
+func (b *builder) startsIdentifier(offset int) bool {
+	character, _ := utf8.DecodeRuneInString(b.source[min(b.pos+offset, len(b.source)):])
+
+	return character == '$' || character == '_' || jsscan.IsIDStart(character)
 }
 
 func (b *builder) tag(start int, kind tokenKind) token {
@@ -367,9 +387,7 @@ func (b *builder) tag(start int, kind tokenKind) token {
 		b.plainTag = false
 	}()
 
-	for b.pos < len(b.source) && !b.endsTagName(b.pos) {
-		b.pos++
-	}
+	b.pos = b.tagNameEnd(nameStart)
 
 	result := token{
 		Span:     Span{start, start},
@@ -378,14 +396,53 @@ func (b *builder) tag(start int, kind tokenKind) token {
 		nameSpan: Span{nameStart, b.pos},
 	}
 
+	b.plainTag = kind == tokenStart && b.rules.plainTag != nil && b.rules.plainTag(b, result.name)
+	comments := (kind == tokenStart || b.rules.jsxNames) && b.dialect.TagComments && !b.plainTag
+
 	if kind == tokenStart && b.rules.tagTypeArguments {
+		b.skipAttributeSeparators(&result, comments)
 		b.skipTagTypeArguments()
 	}
 
-	b.plainTag = kind == tokenStart && b.rules.plainTag != nil && b.rules.plainTag(b, result.name)
-	b.readAttributes(&result, kind == tokenStart && b.dialect.TagComments && !b.plainTag)
+	b.readAttributes(&result, comments)
 
 	return result
+}
+
+func (b *builder) tagNameEnd(end int) int {
+	if b.rules.jsxNames {
+		return b.memberNameEnd(end)
+	}
+
+	for end < len(b.source) && !b.endsTagName(end) {
+		end++
+	}
+
+	return end
+}
+
+func (b *builder) memberNameEnd(start int) int {
+	end := b.jsxNameEnd(start)
+
+	name := b.source[start:end]
+	if strings.HasSuffix(name, ".") && !strings.Contains(name, ":") {
+		b.report(start, end, ErrInvalidTagName)
+	}
+
+	return end
+}
+
+func (b *builder) jsxNameEnd(start int) int {
+	for end := jsscan.JSXNameEnd(b.source, start); ; {
+		next := b.codeScanner().TriviaEnd(end)
+		memberEnd := jsscan.JSXNameEnd(b.source, next)
+
+		if memberEnd == next || (b.source[end-1] == '.') == (b.source[next] == '.') {
+			return end
+		}
+
+		end = memberEnd
+	}
 }
 
 func (b *builder) endsTagName(offset int) bool {
@@ -415,7 +472,7 @@ func (b *builder) readAttributes(result *token, comments bool) {
 			b.report(b.pos, b.pos, ErrMissingWhitespaceBetweenAttributes)
 		}
 
-		result.attributes, keys = b.addAttribute(result.attributes, keys)
+		keys = b.addAttribute(result, keys)
 		separated = false
 	}
 }
@@ -447,28 +504,41 @@ func (b *builder) skipUnexpectedSolidus() bool {
 }
 
 func (b *builder) tagComment(result *token) bool {
-	start, rest := b.pos, b.source[b.pos:]
+	start := b.pos
 
-	switch {
-	case strings.HasPrefix(rest, "//"):
-		end := strings.IndexByte(rest, '\n')
-		if end < 0 {
-			end = len(rest)
-		}
-
-		b.pos += end
-	case strings.HasPrefix(rest, "/*"):
-		b.pos = len(b.source)
-		if end := strings.Index(rest[len("/*"):], "*/"); end >= 0 {
-			b.pos = start + len("/*") + end + len("*/")
-		}
-	default:
+	b.pos = b.tagCommentEnd(start)
+	if b.pos == start {
 		return false
 	}
 
 	result.comments = append(result.comments, &Comment{Span: Span{start, b.pos}})
 
 	return true
+}
+
+func (b *builder) tagCommentEnd(start int) int {
+	if b.rules.jsxNames {
+		return b.codeScanner().CommentEnd(start)
+	}
+
+	rest, length := b.source[start:], 0
+
+	switch {
+	case strings.HasPrefix(rest, "//"):
+		length = strings.IndexByte(rest, '\n')
+	case strings.HasPrefix(rest, "/*"):
+		length = strings.Index(rest[len("/*"):], "*/")
+		if length >= 0 {
+			length += len("/**/")
+		}
+	default:
+	}
+
+	if length < 0 {
+		return len(b.source)
+	}
+
+	return start + length
 }
 
 func (b *builder) closesTag(open *token) bool {
@@ -492,16 +562,9 @@ func (b *builder) solidusSpace() int {
 		return 0
 	}
 
-	return b.tagSpaceRun(b.pos + len("/"))
-}
+	from := b.pos + len("/")
 
-func (b *builder) tagSpaceRun(from int) int {
-	gap := 0
-	for width := b.tagSpace(from); width > 0; width = b.tagSpace(from + gap) {
-		gap += width
-	}
-
-	return gap
+	return b.codeScanner().TriviaEnd(from) - from
 }
 
 func (b *builder) skipSpace() bool {
@@ -521,38 +584,41 @@ func (b *builder) atTagSpace(offset int) bool {
 }
 
 func (b *builder) skipTagSpace() bool {
-	gap := b.tagSpaceRun(b.pos)
-	b.pos += gap
-
-	return gap > 0
-}
-
-func (b *builder) addAttribute(
-	attributes []Attribute,
-	keys map[string]bool,
-) ([]Attribute, map[string]bool) {
-	attributes = append(attributes, Attribute{})
-	written := &attributes[len(attributes)-1]
-	b.attribute(written)
-	b.checkDirective(written, attributes[:len(attributes)-1])
-
-	if b.rules.attribute != nil {
-		b.rules.attribute(b, written, attributes[:len(attributes)-1])
+	from := b.pos
+	for width := b.tagSpace(b.pos); width > 0; width = b.tagSpace(b.pos) {
+		b.pos += width
 	}
 
-	repeated, keys := b.repeatsKey(attributes, keys)
+	return b.pos > from
+}
+
+func (b *builder) addAttribute(result *token, keys map[string]bool) map[string]bool {
+	result.attributes = append(result.attributes, Attribute{})
+	written := &result.attributes[len(result.attributes)-1]
+	b.attribute(written)
+
+	if !result.verbatim {
+		b.checkDirective(written)
+	}
+
+	result.verbatim = result.verbatim ||
+		b.rules.verbatimAttribute != "" && written.Name == b.rules.verbatimAttribute
+
+	if b.rules.attribute != nil {
+		b.rules.attribute(b, written)
+	}
+
+	repeated, keys := b.repeatsKey(result.attributes, keys)
 	if repeated {
 		b.report(written.Start, written.End, ErrDuplicateAttribute)
 	}
 
-	return attributes, keys
+	return keys
 }
 
-func (b *builder) checkDirective(written *Attribute, previous []Attribute) {
+func (b *builder) checkDirective(written *Attribute) {
 	directive := b.directiveOf(written.Name)
-	if directive == nil || b.plainTag || b.inVerbatim() ||
-		b.rules.skipDirectivesAfter != "" &&
-			containsAttribute(previous, b.rules.skipDirectivesAfter) {
+	if directive == nil || b.plainTag || b.inVerbatim() {
 		return
 	}
 
@@ -642,8 +708,12 @@ func (b *builder) namedAttribute(written *Attribute) {
 		ValueSpan: Span{nameEnd, nameEnd},
 	}
 
-	if !b.plainTag {
+	switch {
+	case b.rules.jsxNames:
+		b.pos = b.codeScanner().TriviaEnd(b.pos)
+	case !b.plainTag:
 		b.skipTagSpace()
+	default:
 	}
 
 	if b.peek(0) != '=' {
@@ -667,14 +737,25 @@ func (b *builder) attributeNameEnd() {
 		return
 	}
 
-	for b.pos < len(b.source) && !b.atTagSpace(b.pos) &&
-		strings.IndexByte(attributeNameStop, b.source[b.pos]) < 0 {
-		if strings.IndexByte(attributeNameQuotes, b.source[b.pos]) >= 0 {
-			b.report(b.pos, b.pos+1, ErrUnexpectedCharacterInAttributeName)
-		}
+	start, dynamic := b.pos, false
 
-		b.pos++
+	for ; b.pos < len(b.source) && !b.endsAttributeName(b.pos); b.pos++ {
+		switch character := b.source[b.pos]; {
+		case character == '[':
+			directive := b.directiveOf(b.source[start:b.pos])
+			dynamic = directive != nil && directive.DynamicArgument
+		case character == ']':
+			dynamic = false
+		case !dynamic && strings.IndexByte(attributeNameQuotes, character) >= 0:
+			b.report(b.pos, b.pos+1, ErrUnexpectedCharacterInAttributeName)
+		default:
+		}
 	}
+}
+
+func (b *builder) endsAttributeName(offset int) bool {
+	return b.atTagSpace(offset) || strings.IndexByte(attributeNameStop, b.source[offset]) >= 0 ||
+		b.expressions.javaScript && b.source[offset] == '{'
 }
 
 func (b *builder) attributeValue(written *Attribute) {
@@ -724,7 +805,7 @@ func (b *builder) quoted(quote byte) Span {
 func (b *builder) unquoted() Span {
 	start := b.pos
 
-	for b.pos < len(b.source) && !b.atTagSpace(b.pos) && b.source[b.pos] != '>' {
+	for b.pos < len(b.source) && !b.endsUnquotedValue(b.pos) {
 		if strings.IndexByte(unquotedValueStops, b.source[b.pos]) >= 0 {
 			b.report(b.pos, b.pos+1, ErrUnexpectedCharacterInUnquotedAttributeValue)
 		}
@@ -733,6 +814,11 @@ func (b *builder) unquoted() Span {
 	}
 
 	return Span{start, b.pos}
+}
+
+func (b *builder) endsUnquotedValue(offset int) bool {
+	return b.atTagSpace(offset) || b.source[offset] == '>' ||
+		b.expressions.javaScript && (b.source[offset] == '{' || b.source[offset] == '}')
 }
 
 func (b *builder) declaration() token {
@@ -885,7 +971,7 @@ func legacyCompat(name, rest string) bool {
 }
 
 func (b *builder) cdata(start int) token {
-	if current := b.current(); current == nil || !current.foreign() || b.rules.rejectsCDATA {
+	if b.current == nil || !b.current.foreign() || b.rules.rejectsCDATA {
 		b.report(start, start+len(cdataOpen), ErrCDATAInHTMLContent)
 		b.pos = start + len("<!")
 

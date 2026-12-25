@@ -1,0 +1,12 @@
+@astrojs/compiler-rs 0.5.3 reads no markup while it looks for the closing fence, so the / of </b>
+starts a regular expression there, which ends in the template and leaves its last ` open. Astro
+finds no fence and renders the frontmatter as text; forma reports it.
+-- input --
+---
+const a = [<b></b>, `/`];
+---
+<p/>
+-- tree --
+--- 0..39 code 3..39
+-- errors --
+0..3 eof-in-frontmatter "---"

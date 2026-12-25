@@ -1,0 +1,18 @@
+A / that starts a line starts a regular expression while the closing fence is looked for, so its `
+opens no template, as in @astrojs/compiler-rs 0.5.3.
+-- input --
+---
+export function a() {}
+/`/.test(b)
+export default class {}
+/`/.test(b)
+export abstract class C {}
+/`/.test(b)
+---
+<p/>
+-- tree --
+--- 0..117 code 3..114
+"\n" 117..118
+<p> 118..122 open-end 122 self-closing
+"\n" 122..123
+-- errors --

@@ -1,0 +1,24 @@
+in, instanceof, as and satisfies are binary operators, so TypeScript's parser reads the <…> before
+them as type arguments (canFollowTypeArgumentsInExpression), and the generic signature within holds
+no markup. TypeScript 5.9.3 gives each expression that extent with no parse errors.
+@astrojs/compiler-rs 0.5.3 reads the last three so and rejects every <…> before in on the same line,
+an error inside the expression, which forma leaves to tools.
+-- input --
+<p>{a<b, <T>() => c> in d}</p>
+<p>{a<b, <T>() => c> instanceof d}</p>
+<p>{a<b, <T>() => c> as d}</p>
+<p>{a<b, <T>() => c> satisfies d}</p>
+-- tree --
+<p> 0..30 open-end 3 end-tag 26..30
+  {} 3..26 code 4..25
+"\n" 30..31
+<p> 31..69 open-end 34 end-tag 65..69
+  {} 34..65 code 35..64
+"\n" 69..70
+<p> 70..100 open-end 73 end-tag 96..100
+  {} 73..96 code 74..95
+"\n" 100..101
+<p> 101..138 open-end 104 end-tag 134..138
+  {} 104..134 code 105..133
+"\n" 138..139
+-- errors --

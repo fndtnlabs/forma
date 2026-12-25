@@ -1,0 +1,17 @@
+A --- in the ${} of a template is code, also where it starts a line, so the frontmatter runs to the
+fence below the template, as in @astrojs/compiler-rs 0.5.3.
+-- input --
+---
+const a = `${(
+<b>
+---
+</b>
+)}`;
+---
+<p/>
+-- tree --
+--- 0..40 code 3..37
+"\n" 40..41
+<p> 41..45 open-end 45 self-closing
+"\n" 45..46
+-- errors --

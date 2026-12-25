@@ -1,0 +1,13 @@
+@astrojs/compiler-rs 0.5.3 takes the / after a word or a ) for a division while it looks for the
+closing fence, so the ` in it opens a template and no fence is found. Astro renders the frontmatter
+as text; forma reports it.
+-- input --
+---
+if (ok) /`/.test(s);
+while (a) /x/.test(b);
+---
+<p>{(a) / 2 / (b)}</p>
+-- tree --
+--- 0..75 code 3..75
+-- errors --
+0..3 eof-in-frontmatter "---"

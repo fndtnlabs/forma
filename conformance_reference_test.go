@@ -55,7 +55,7 @@ func conformanceDialects() []string {
 	return []string{"html", "vue", astroDialect, svelteDialect, angularDialect}
 }
 
-func TestReferenceVerdicts(t *testing.T) {
+func TestConformanceReference(t *testing.T) {
 	t.Parallel()
 
 	if *reference != "" {
@@ -81,7 +81,7 @@ func referenceSources(tb testing.TB, dialect string) []string {
 
 	var sources []string
 
-	for line := range strings.Lines(readTestdata(tb, "conformance/"+dialect+".jsonl")) {
+	for line := range strings.Lines(readTestdata(tb, "conformance/reference/"+dialect+".jsonl")) {
 		var source string
 
 		err := json.Unmarshal([]byte(line), &source)
@@ -117,7 +117,7 @@ func writeReferenceFixtures(t *testing.T, path string) {
 			lines.WriteString("\n")
 		}
 
-		writeTestdata(t, "conformance/"+dialect+".jsonl", lines.String())
+		writeTestdata(t, "conformance/reference/"+dialect+".jsonl", lines.String())
 	}
 }
 
@@ -247,14 +247,14 @@ func literalTreeOf(document *forma.Document) *literalTree {
 	return tree
 }
 
-func (tree *literalTree) addTexts(nodes []forma.Node, parent *forma.Element) {
+func (l *literalTree) addTexts(nodes []forma.Node, parent *forma.Element) {
 	for _, node := range nodes {
 		switch current := node.(type) {
 		case *forma.Text:
-			tree.texts = append(tree.texts, current)
-			tree.parents[current] = parent
+			l.texts = append(l.texts, current)
+			l.parents[current] = parent
 		case *forma.Expression:
-			tree.addTexts(current.Children, parent)
+			l.addTexts(current.Children, parent)
 		default:
 		}
 	}

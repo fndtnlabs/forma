@@ -12,23 +12,6 @@ const (
 	maxNesting       = 512
 )
 
-type frame struct {
-	element    *Element
-	block      *Block
-	opener     *frame
-	implied    string
-	name       string
-	content    readMode
-	rendering  Rendering
-	space      namespace
-	nesting    int
-	fragment   bool
-	verbatim   bool
-	elsewhere  bool
-	readAsText bool
-	closed     bool
-}
-
 type builder struct {
 	source        string
 	dialect       *Dialect
@@ -38,11 +21,12 @@ type builder struct {
 	scanner       *jsscan.Scanner
 	pos           int
 	errors        []Error
-	stack         []*frame
-	enclosing     []*frame
+	stack         frameStack
+	current       *frame
+	parent        *Element
+	unscoped      scopes
 	roots         []Node
 	nesting       int
-	outer         *Element
 	merged        *Text
 	mergedText    strings.Builder
 	started       bool
@@ -61,6 +45,9 @@ type builder struct {
 	verbatimElements map[*Element]bool
 	nestedVerbatim   bool
 	codeTag          bool
+	rawEnd           int
+	typeEnds         map[typePosition]typeEnd
+	typeFollowers    map[int]bool
 }
 
 func newBuilder(source string, dialect *Dialect) *builder {
@@ -69,10 +56,7 @@ func newBuilder(source string, dialect *Dialect) *builder {
 		dialect:     dialect,
 		headable:    true,
 		expressions: expressionsOf(dialect.Expressions),
-	}
-
-	if dialect.rules != nil {
-		parser.rules = *dialect.rules
+		rules:       dialect.rules,
 	}
 
 	if parser.rules.blocks != nil {
@@ -114,55 +98,33 @@ func (b *builder) nested(at int, isolated bool, read func()) ([]Node, bool) {
 		return nil, false
 	}
 
-	stack, roots, outer, enclosing := b.stack, b.roots, b.outer, b.enclosing
+	stack, roots, parent, current := b.stack, b.roots, b.parent, b.current
 	inTag, wasIsolated, wasVerbatim := b.inTag, b.isolated, b.nestedVerbatim
 	b.nestedVerbatim = b.inVerbatim()
 
 	switch {
 	case inTag:
-		b.outer, b.enclosing = nil, nil
+		b.parent, b.current = nil, nil
 	case isolated:
-		b.outer, b.enclosing = b.parent(), nil
+		b.current = nil
 	default:
-		b.outer, b.enclosing = b.parent(), append(b.enclosing, stack...)
 	}
 
-	b.stack, b.roots, b.inTag, b.isolated = nil, nil, false, wasIsolated || isolated
+	b.stack, b.roots, b.inTag, b.isolated = frameStack{}, nil, false, wasIsolated || isolated
 	b.nesting++
 
 	read()
 
 	nested := b.roots
-	b.stack, b.roots, b.outer, b.enclosing = stack, roots, outer, enclosing
+	b.stack, b.roots, b.parent, b.current = stack, roots, parent, current
 	b.inTag, b.isolated, b.nestedVerbatim = inTag, wasIsolated, wasVerbatim
 	b.nesting--
 
 	return nested, true
 }
 
-func (b *builder) current() *frame {
-	open := innermostElement(b.stack)
-	if open == nil {
-		open = innermostElement(b.enclosing)
-	}
-
-	for open != nil && open.closed {
-		open = open.opener
-	}
-
-	return open
-}
-
-func (b *builder) top() *frame {
-	if len(b.stack) == 0 {
-		return nil
-	}
-
-	return b.stack[len(b.stack)-1]
-}
-
 func (b *builder) mode() readMode {
-	if top := b.top(); top != nil {
+	if top := b.stack.top(); top != nil {
 		return top.content
 	}
 
@@ -170,13 +132,7 @@ func (b *builder) mode() readMode {
 }
 
 func (b *builder) atRoot() bool {
-	return len(b.stack) == 0 && b.nesting == 0
-}
-
-func (b *builder) within(match func(element *Element) bool) bool {
-	return slices.ContainsFunc(b.stack, func(open *frame) bool {
-		return open.block == nil && match(open.element)
-	})
+	return b.stack.empty() && b.nesting == 0
 }
 
 func (b *builder) appendChild(node Node) {
@@ -193,28 +149,35 @@ func (b *builder) checkContent(at Span) {
 	}
 }
 
-func (b *builder) pop(end int, endTag *Span) {
-	top := b.top()
-	b.stack = b.stack[:len(b.stack)-1]
+func (b *builder) push(opened *frame) {
+	if b.rules.surround != nil {
+		opened.surroundings = b.rules.surround(b, opened)
+	}
 
-	if top.block != nil {
+	b.stack.push(opened)
+}
+
+func (b *builder) pop(end int, endTag *Span) {
+	top := b.stack.pop()
+
+	switch {
+	case top.block != nil:
 		closeBlock(top.block, end, endTag)
 
 		return
+	case top.fragment:
+		return
+	default:
 	}
 
 	element := top.element
-
-	if top.fragment {
-		for _, child := range element.Children {
-			b.appendChild(child)
-		}
-
-		return
-	}
-
 	element.End = end
 	element.EndTag = endTag
+	b.parent = element.Parent
+
+	if !top.closed {
+		b.current = top.opener
+	}
 
 	if top.is(headElement) {
 		b.headClosed = true
@@ -225,8 +188,14 @@ func (b *builder) pop(end int, endTag *Span) {
 	}
 }
 
+func (b *builder) popAbove(index, end int) {
+	for index < len(b.stack.frames)-1 {
+		b.pop(end, nil)
+	}
+}
+
 func (b *builder) finish() {
-	for top := b.top(); top != nil; top = b.top() {
+	for top := b.stack.top(); top != nil; top = b.stack.top() {
 		if b.settlePendingBlock() {
 			continue
 		}
@@ -288,52 +257,14 @@ func (b *builder) run() {
 
 		b.add(&next)
 
-		if b.nesting > 0 && len(b.stack) == 0 {
+		if b.nesting > 0 && b.stack.empty() {
 			return
 		}
 	}
 }
 
-func (open *frame) holdsElement() bool {
-	return !open.fragment && open.block == nil
-}
-
-func (open *frame) foreign() bool {
-	return open.space != htmlNamespace
-}
-
-func (open *frame) is(name string) bool {
-	return open.space == htmlNamespace && open.name == name
-}
-
-func (open *frame) integratesHTML() bool {
-	return isHTMLIntegrationPoint(open.name, open.space, open.element.Attributes)
-}
-
-func (open *frame) integratesText() bool {
-	return open.space == mathNamespace && isMathMLTextIntegrationPoint(open.name)
-}
-
-func (open *frame) opening() Span {
-	if open.block != nil {
-		return Span{open.block.Start, open.block.Branches[0].OpenEnd}
-	}
-
-	return Span{open.element.Start, open.element.OpenEnd}
-}
-
-func innermostElement(frames []*frame) *frame {
-	for _, open := range slices.Backward(frames) {
-		if open.holdsElement() {
-			return open
-		}
-	}
-
-	return nil
-}
-
 func (b *builder) inVerbatim() bool {
-	top := b.top()
+	top := b.stack.top()
 	if top == nil {
 		return b.nestedVerbatim
 	}
@@ -341,37 +272,36 @@ func (b *builder) inVerbatim() bool {
 	return top.verbatim
 }
 
-func (b *builder) parent() *Element {
-	for _, open := range slices.Backward(b.stack) {
-		if open.holdsElement() {
-			return open.element
-		}
+func (b *builder) inUndecoded() bool {
+	top := b.stack.top()
+
+	return top != nil && top.undecoded
+}
+
+func (b *builder) surroundings() surroundings {
+	top := b.stack.top()
+	if top == nil {
+		return surroundings{}
 	}
 
-	return b.outer
+	return top.surroundings
 }
 
 func (b *builder) children() *[]Node {
-	top := b.top()
-
-	switch {
-	case top == nil:
+	top := b.stack.top()
+	if top == nil {
 		return &b.roots
-	case top.block != nil:
-		return &top.block.Branches[len(top.block.Branches)-1].Children
-	case top.element.Content == Opaque:
-		return nil
-	default:
-		return &top.element.Children
 	}
+
+	return top.children
 }
 
 func (b *builder) currentName() string {
-	if current := b.current(); current != nil {
-		return current.name
+	if b.current == nil {
+		return ""
 	}
 
-	return ""
+	return b.current.name
 }
 
 func (b *builder) atDocumentLevel() bool {
@@ -393,8 +323,8 @@ func (b *builder) namespaceOf(written string) namespace {
 		return b.rules.namespaceOf(b, written)
 	}
 
-	if current := b.current(); !b.readsAsHTML(current, written) {
-		return current.space
+	if !b.readsAsHTML(b.current, written) {
+		return b.current.space
 	}
 
 	switch {
@@ -409,7 +339,7 @@ func (b *builder) namespaceOf(written string) namespace {
 
 func (b *builder) readsAsHTML(current *frame, written string) bool {
 	switch {
-	case current == nil || !current.foreign() || current.integratesHTML():
+	case current == nil || !current.foreign() || current.integratesHTML:
 		return true
 	case current.integratesText():
 		return !b.named(written, "mglyph") && !b.named(written, "malignmark")
@@ -420,13 +350,13 @@ func (b *builder) readsAsHTML(current *frame, written string) bool {
 }
 
 func (b *builder) checkMarkupInText(at Span) {
-	if current := b.current(); current != nil && current.readAsText {
+	if b.current != nil && b.current.readAsText {
 		b.report(at.Start, at.End, ErrMarkupInRawText)
 	}
 }
 
 func (b *builder) renderedElsewhere() bool {
-	top := b.top()
+	top := b.stack.top()
 
 	return top != nil && top.elsewhere
 }
@@ -474,7 +404,7 @@ func (b *builder) lastText() *Text {
 }
 
 func (b *builder) addDoctype(doctype *token) {
-	if b.started || len(b.stack) > 0 {
+	if b.started || !b.stack.empty() {
 		b.report(doctype.Start, doctype.End, ErrMisplacedDoctype)
 	}
 
@@ -527,6 +457,8 @@ func (b *builder) startTag(open *token) {
 	browserName, emptied := name, false
 
 	if b.dialect.BrowserRepairs && rendering == RenderedAsWritten {
+		b.checkNameStart(open)
+
 		if repaired := b.repairNamespace(open, space); repaired != space {
 			space = repaired
 			name = b.elementName(open.name, space)
@@ -543,13 +475,19 @@ func (b *builder) startTag(open *token) {
 	}
 
 	if b.openElement(name, browserName, open, space, rendering) && emptied {
-		b.markClosed(b.top())
+		b.markClosed(b.current)
+	}
+}
+
+func (b *builder) checkNameStart(open *token) {
+	if !isLetter(open.name[0]) {
+		b.report(open.Start, open.Start+len("<"), ErrInvalidFirstCharacterOfTagName)
 	}
 }
 
 func (b *builder) repairOpening(open *token, name string, space namespace) (string, bool) {
 	browserName := b.browserName(name, open.name, space)
-	if space != htmlNamespace && !b.readsAsHTML(b.current(), open.name) {
+	if space != htmlNamespace && !b.readsAsHTML(b.current, open.name) {
 		return browserName, false
 	}
 
@@ -560,12 +498,16 @@ func (b *builder) repairOpening(open *token, name string, space namespace) (stri
 }
 
 func (b *builder) openFragment(open *token) {
-	b.stack = append(b.stack, &frame{
-		element:  &Element{Span: open.Span, OpenEnd: open.End},
-		content:  b.mode(),
-		fragment: true,
-		verbatim: b.inVerbatim(),
-	})
+	opened := b.stack.spare()
+	*opened = frame{
+		element:   &Element{Span: open.Span, OpenEnd: open.End},
+		children:  b.children(),
+		content:   b.mode(),
+		fragment:  true,
+		verbatim:  b.inVerbatim(),
+		undecoded: b.inUndecoded(),
+	}
+	b.push(opened)
 }
 
 func (b *builder) tagOf(name string, open *token, space namespace) *Tag {
@@ -596,7 +538,7 @@ func (b *builder) openElement(
 		Attributes:  open.attributes,
 		Comments:    open.comments,
 		Content:     content,
-		Parent:      b.parent(),
+		Parent:      b.parent,
 	}
 
 	adoptNested(element)
@@ -622,15 +564,22 @@ func (b *builder) openElement(
 	b.markVerbatim(element, tag)
 
 	result := b.frameOf(element, open, b.inVerbatim() || b.dialect.verbatim(tag))
-	result.opener = b.current()
+	result.opener = b.current
 	result.nesting = b.nesting
 	result.name = browserName
 	result.rendering = rendering
 	result.space = space
 	result.elsewhere = rendering == RenderedElsewhere || b.renderedElsewhere()
 	result.readAsText = b.readsAsText(tag, content, rendering)
+	result.integratesHTML = isHTMLIntegrationPoint(browserName, space, element.Attributes)
 	b.readsLikeBrowser(result, tag, rendering)
-	b.stack = append(b.stack, result)
+
+	if b.dialect.BrowserRepairs {
+		result.scopes = scopesOf(result)
+	}
+
+	b.push(result)
+	b.current, b.parent = result, element
 	b.scriptComment = false
 
 	if space == htmlNamespace && b.dropsLeadingLineBreak(name) {
@@ -720,7 +669,18 @@ func (b *builder) normalMode(verbatim bool) readMode {
 }
 
 func (b *builder) frameOf(element *Element, open *token, verbatim bool) *frame {
-	result := &frame{element: element, verbatim: verbatim, content: b.normalMode(verbatim)}
+	result := b.stack.spare()
+	*result = frame{
+		element:   element,
+		children:  &element.Children,
+		verbatim:  verbatim,
+		undecoded: b.inUndecoded() || b.decodesNothingWithin(element),
+		content:   b.normalMode(verbatim),
+	}
+
+	if element.Content == Opaque {
+		result.children = nil
+	}
 
 	switch element.Content {
 	case RawText, Opaque:
@@ -743,7 +703,7 @@ func (b *builder) frameOf(element *Element, open *token, verbatim bool) *frame {
 }
 
 func (b *builder) closeOmittedEnd(open *token, name string, space namespace, reported int) {
-	top := b.top()
+	top := b.stack.top()
 	if top == nil || !top.holdsElement() {
 		return
 	}
@@ -778,11 +738,13 @@ func (b *builder) markClosed(target *frame) bool {
 		return false
 	}
 
-	for open := b.current(); open != nil; open = open.opener {
-		open.closed = true
-		b.headClosed = b.headClosed || open.is(headElement)
+	for b.current != nil {
+		closed := b.current
+		closed.closed = true
+		b.current = closed.opener
+		b.headClosed = b.headClosed || closed.is(headElement)
 
-		if open == target {
+		if closed == target {
 			return true
 		}
 	}
@@ -812,26 +774,22 @@ func (b *builder) endTagToken(closing *token) {
 		return
 	}
 
-	index := b.innermostOpen(func(open *frame) bool {
-		return open.block == nil && b.sameName(open.element.Name, name)
-	})
+	index := b.openElementIndex(name)
 	if index < 0 {
 		b.report(closing.Start, closing.End, ErrEndTagWithoutOpenElement)
 
 		return
 	}
 
-	if slices.ContainsFunc(b.stack[index+1:], func(open *frame) bool {
+	if slices.ContainsFunc(b.stack.frames[index+1:], func(open *frame) bool {
 		return !open.closed
 	}) {
 		b.report(closing.Start, closing.End, ErrMisnestedEndTag)
 	}
 
-	for index < len(b.stack)-1 {
-		b.pop(closing.Start, nil)
-	}
+	b.popAbove(index, closing.Start)
 
-	target := b.top()
+	target := b.stack.top()
 	endTag := closing.Span
 	b.pop(closing.End, &endTag)
 
@@ -839,22 +797,8 @@ func (b *builder) endTagToken(closing *token) {
 	b.framesetEnd = b.framesetEnd || target.is(framesetElement)
 }
 
-func (b *builder) innermostOpen(match func(open *frame) bool) int {
-	for index, open := range slices.Backward(b.stack) {
-		if open.fragment {
-			return -1
-		}
-
-		if match(open) {
-			return index
-		}
-	}
-
-	return -1
-}
-
 func (b *builder) closeFragment(closing *token) {
-	top := b.top()
+	top := b.stack.top()
 	if top == nil || !top.fragment {
 		b.report(closing.Start, closing.End, ErrEndTagWithoutOpenElement)
 

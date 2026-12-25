@@ -16,12 +16,7 @@ import (
 	"github.com/fndtnlabs/forma"
 )
 
-const (
-	divergencesPath = "conformance/divergences.txt"
-	unexplained     = "unexplained"
-
-	doctypeIdentifiersSkippedCode = "invalid-character-sequence-after-doctype-name"
-)
+const doctypeIdentifiersSkippedCode = "invalid-character-sequence-after-doctype-name"
 
 var doctypeIdentifierKeyword = regexp.MustCompile(
 	`(?i)<!doctype[\t\n\f\r ]*[^\t\n\f\r >]+[\t\n\f\r ]+(public|system)`,
@@ -45,55 +40,31 @@ type tokenizerError struct {
 	Code string `json:"code"`
 }
 
-func TestTokenizerConformance(t *testing.T) {
+func TestConformanceHTML5Lib(t *testing.T) {
 	t.Parallel()
 
-	listed := readDivergences(t)
-	found := tokenizerDivergences(t)
+	var found []divergence
 
-	if *update {
-		writeDivergences(t, listed, found)
-
-		return
-	}
-
-	for key, description := range found {
-		reason, ok := listed[key]
-		if !ok || reason == unexplained {
-			t.Errorf("%s (%s) diverges and is not listed in %s with a reason", key, description,
-				divergencesPath)
-		}
-	}
-
-	for key := range listed {
-		if _, ok := found[key]; !ok {
-			t.Errorf("%s is listed in %s but passes", key, divergencesPath)
-		}
-	}
-}
-
-func tokenizerDivergences(tb testing.TB) map[string]string {
-	tb.Helper()
-
-	found := map[string]string{}
-
-	for _, file := range testdataPaths(tb, "conformance/tokenizer/*.test") {
+	for _, file := range testdataPaths(t, "conformance/html5lib/*.test") {
 		var suite tokenizerSuite
 
-		err := json.Unmarshal([]byte(readTestdata(tb, file)), &suite)
+		err := json.Unmarshal([]byte(readTestdata(t, file)), &suite)
 		if err != nil {
-			tb.Fatal(err)
+			t.Fatal(err)
 		}
 
 		for index := range suite.Tests {
 			test := &suite.Tests[index]
 			for _, kind := range runTokenizerTest(test) {
-				found[fmt.Sprintf("%s#%d %s", path.Base(file), index, kind)] = test.Description
+				found = append(found, divergence{
+					key:    fmt.Sprintf("%s#%d %s", path.Base(file), index, kind),
+					detail: test.Description,
+				})
 			}
 		}
 	}
 
-	return found
+	checkDivergences(t, "conformance/html5lib/divergences.txt", found)
 }
 
 func runTokenizerTest(test *tokenizerTest) []string {
@@ -315,81 +286,4 @@ func codePointAt(text string, index int) (rune, bool) {
 	}
 
 	return rune(value), true
-}
-
-func readDivergences(tb testing.TB) map[string]string {
-	tb.Helper()
-
-	listed := map[string]string{}
-
-	for line := range strings.Lines(readTestdata(tb, divergencesPath)) {
-		line = strings.TrimSuffix(line, "\n")
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-
-		test, rest, _ := strings.Cut(line, " ")
-		state, rest, _ := strings.Cut(rest, " ")
-
-		kind, reason, ok := strings.Cut(rest, " ")
-		if !ok || reason == "" {
-			tb.Fatalf("divergence %q has no reason", line)
-		}
-
-		listed[test+" "+state+" "+kind] = reason
-	}
-
-	return listed
-}
-
-func writeDivergences(tb testing.TB, listed, found map[string]string) {
-	tb.Helper()
-
-	keys := make([]string, 0, len(found))
-	for key := range found {
-		keys = append(keys, key)
-	}
-
-	slices.SortFunc(keys, compareDivergences)
-
-	var result strings.Builder
-
-	for line := range strings.Lines(readTestdata(tb, divergencesPath)) {
-		if !strings.HasPrefix(line, "#") {
-			break
-		}
-
-		result.WriteString(line)
-	}
-
-	for _, key := range keys {
-		reason, ok := listed[key]
-		if !ok {
-			reason = unexplained
-		}
-
-		fmt.Fprintf(&result, "%s %s\n", key, reason)
-	}
-
-	writeTestdata(tb, divergencesPath, result.String())
-}
-
-func compareDivergences(left, right string) int {
-	leftFile, leftRest, _ := strings.Cut(left, "#")
-	rightFile, rightRest, _ := strings.Cut(right, "#")
-
-	if leftFile != rightFile {
-		return strings.Compare(leftFile, rightFile)
-	}
-
-	leftIndex, _, _ := strings.Cut(leftRest, " ")
-	rightIndex, _, _ := strings.Cut(rightRest, " ")
-	leftNumber, _ := strconv.Atoi(leftIndex)
-	rightNumber, _ := strconv.Atoi(rightIndex)
-
-	if leftNumber != rightNumber {
-		return leftNumber - rightNumber
-	}
-
-	return strings.Compare(left, right)
 }

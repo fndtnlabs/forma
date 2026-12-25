@@ -1,0 +1,19 @@
+A < before a name and a comma, an equals sign or extends opens the type parameters of an arrow
+function, as in TypeScript, except at the start of an expression in content, where Astro reads a
+tag. When <T extends B>( opens no function @astrojs/compiler-rs 0.5.3 reads it again as a tag;
+TypeScript does not, nor does forma, a deliberate stricter deviation.
+-- input --
+<p>{a(<T,>(b: T) => <i/>)}{<T,>(b)</T>}</p>
+{a(<T extends B>(b)</T>)}
+-- tree --
+<p> 0..43 open-end 3 end-tag 39..43
+  {} 3..26 code 4..25 markup 20..24
+    <i> 20..24 open-end 24 self-closing
+  {} 26..39 code 27..38 sole markup 27..38
+    <T> 27..38 open-end 31 end-tag 34..38
+      @, 29..30
+      "(b)" 31..34
+"\n" 43..44
+{} 44..70 code 45..70
+-- errors --
+44..70 eof-in-expression "{a(<T extends B>(b)</T>)}\n"

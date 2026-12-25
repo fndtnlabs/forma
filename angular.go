@@ -44,8 +44,8 @@ func Angular() *Dialect {
 	}
 }
 
-func angularRules() *presetRules {
-	return &presetRules{
+func angularRules() presetRules {
+	return presetRules{
 		attribute:        checkAngularAttribute,
 		startTag:         checkAngularStartTag,
 		text:             checkAngularText,
@@ -142,7 +142,7 @@ func angularLocalName(name string) string {
 	return name
 }
 
-func angularNamespace(parser *builder, name string) namespace {
+func angularNamespace(b *builder, name string) namespace {
 	switch {
 	case angularPrefix(name) == mathElement || angularLower(name) == mathElement:
 		return mathNamespace
@@ -152,13 +152,12 @@ func angularNamespace(parser *builder, name string) namespace {
 	default:
 	}
 
-	current := parser.current()
-	if current == nil || !current.foreign() ||
-		angularLocalName(current.element.Name) == foreignObjectElement {
+	if b.current == nil || !b.current.foreign() ||
+		angularLocalName(b.current.element.Name) == foreignObjectElement {
 		return htmlNamespace
 	}
 
-	return current.space
+	return b.current.space
 }
 
 func isAngularElement(name string) bool {
@@ -177,7 +176,7 @@ func isAngularElement(name string) bool {
 		blockquoteElement,
 		bodyElement,
 		"br",
-		"button",
+		buttonElement,
 		"canvas",
 		captionElement,
 		"cite",
@@ -299,17 +298,17 @@ func isAngularElement(name string) bool {
 	}
 }
 
-func checkAngularStartTag(parser *builder, element *Element) {
+func checkAngularStartTag(b *builder, element *Element) {
 	if name := element.Name; angularPrefix(name) != "" && angularLocalName(name) == "" {
-		parser.report(element.NameSpan.Start, element.NameSpan.End, ErrInvalidTagName)
+		b.report(element.NameSpan.Start, element.NameSpan.End, ErrInvalidTagName)
 	}
 
-	if inSwitch(parser) {
-		parser.report(element.Start, element.OpenEnd, ErrUnexpectedContent)
+	if inSwitch(b) {
+		b.report(element.Start, element.OpenEnd, ErrUnexpectedContent)
 	}
 }
 
-func checkAngularAttribute(b *builder, written *Attribute, _ []Attribute) {
+func checkAngularAttribute(b *builder, written *Attribute) {
 	name := written.Name
 	if strings.HasPrefix(name, ":") || angularPrefix(name) != "" && angularLocalName(name) == "" {
 		b.report(written.NameSpan.Start, written.NameSpan.End, ErrInvalidAttributeName)
@@ -323,108 +322,117 @@ func checkAngularText(b *builder, at Span) {
 }
 
 func inSwitch(b *builder) bool {
-	top := b.top()
+	top := b.stack.top()
 
 	return top != nil && top.block != nil && top.block.Name == switchBlock &&
 		!unchecked(b)
 }
 
 func unchecked(b *builder) bool {
-	return b.isolated || inNonBindable(b)
-}
-
-func inNonBindable(b *builder) bool {
-	return b.within(nonBindable)
+	return b.isolated || b.inUndecoded()
 }
 
 func nonBindable(element *Element) bool {
 	return containsAttribute(element.Attributes, angularNonBindable)
 }
 
-func readAttributeName(parser *builder, start int) {
+func readAttributeName(b *builder, start int) {
 	depth := 0
-	bracketed := start < len(parser.source) && parser.source[start] == '['
+	bracketed := start < len(b.source) && b.source[start] == '['
 
-	for ; parser.pos < len(parser.source); parser.pos++ {
-		character := parser.source[parser.pos]
+	for ; b.pos < len(b.source); b.pos++ {
+		character := b.source[b.pos]
 
 		if bracketed {
 			depth += depthStep(character, '[', ']')
 		}
 
 		if depth > 0 && (character == '\n' || character == '\r') ||
-			depth <= 0 && endsPlainName(parser, start, character) {
+			depth <= 0 && endsPlainName(b, start, character) {
 			return
 		}
 	}
 }
 
-func endsPlainName(parser *builder, start int, character byte) bool {
+func endsPlainName(b *builder, start int, character byte) bool {
 	switch {
-	case parser.tagSpace(parser.pos) > 0 || strings.IndexByte(attributeNameStop, character) >= 0:
+	case b.tagSpace(b.pos) > 0 || strings.IndexByte(attributeNameStop, character) >= 0:
 		return true
 	case strings.IndexByte(attributeNameQuotes, character) < 0:
 		return false
-	case parser.pos > start:
+	case b.pos > start:
 		return true
 	default:
-		parser.report(parser.pos, parser.pos+1, ErrUnexpectedCharacterInAttributeName)
+		b.report(b.pos, b.pos+1, ErrUnexpectedCharacterInAttributeName)
 
 		return false
 	}
 }
 
-func angularValue(parser *builder, written *Attribute) {
-	if quote := parser.peek(0); quote == '"' || quote == '\'' {
-		parser.pos++
-		start := parser.pos
-		parser.lexValue(func() bool {
-			return parser.peek(0) == quote
+func angularValue(b *builder, written *Attribute) {
+	if quote := b.peek(0); quote == '"' || quote == '\'' {
+		b.pos++
+		start := b.pos
+		lexAngularValue(b, func() bool {
+			return b.peek(0) == quote
 		})
 
-		value := Span{start, parser.pos}
-		if parser.pos < len(parser.source) {
-			parser.pos++
+		value := Span{start, b.pos}
+		if b.pos < len(b.source) {
+			b.pos++
 		}
 
-		parser.settleLexedValue(written, value)
+		b.settleLexedValue(written, value)
 
 		return
 	}
 
-	start := parser.pos
-	if parser.peek(0) == '>' || parser.pos >= len(parser.source) {
+	start := b.pos
+	if b.peek(0) == '>' || b.pos >= len(b.source) {
 		written.ValueSpan = Span{start, start}
 
-		parser.report(parser.pos, parser.pos, ErrMissingAttributeValue)
+		b.report(b.pos, b.pos, ErrMissingAttributeValue)
 
 		return
 	}
 
-	parser.lexValue(func() bool {
-		return parser.pos >= len(parser.source) || parser.tagSpace(parser.pos) > 0 ||
-			strings.IndexByte(angularNameEnd, parser.peek(0)) >= 0
+	lexAngularValue(b, func() bool {
+		return b.pos >= len(b.source) || b.tagSpace(b.pos) > 0 ||
+			strings.IndexByte(angularNameEnd, b.peek(0)) >= 0
 	})
-	parser.settleLexedValue(written, Span{start, parser.pos})
+	b.settleLexedValue(written, Span{start, b.pos})
 }
 
-func angularRawEnd(parser *builder, name string) int {
-	if !strings.HasPrefix(parser.source[parser.pos:], "</") {
+func lexAngularValue(b *builder, done func() bool) {
+	for b.pos < len(b.source) && !done() {
+		if b.expressions.interpolation.Attributes &&
+			strings.HasPrefix(b.source[b.pos:], b.expressions.interpolation.Open) {
+			b.lexInterpolation(done)
+
+			continue
+		}
+
+		b.pos++
+	}
+}
+
+func angularRawEnd(b *builder, name string) int {
+	if !strings.HasPrefix(b.source[b.pos:], "</") {
 		return 0
 	}
 
 	local := angularLocalName(name)
-	start := parser.afterSpace(parser.pos+len("</"), isAngularSpace)
+	start := b.afterSpace(b.pos+len("</"), isAngularSpace)
 
 	end := start + len(local)
-	if end > len(parser.source) || !asciiEqualFold(parser.source[start:end], local) {
+	if end > len(b.source) || !asciiEqualFold(b.source[start:end], local) {
 		return 0
 	}
 
-	end = parser.afterSpace(end, isAngularSpace)
-	if parser.byteAt(end) != '>' {
+	end = b.afterSpace(end, isAngularSpace)
+	if b.byteAt(end) != '>' {
 		return 0
 	}
 
-	return end + len(">") - parser.pos
+	return end + len(">") - b.pos
 }

@@ -1,0 +1,30 @@
+The dynamic argument of a directive is code, so Vue reads quotes and < in it (compiler-core 3.5.46,
+stateInDynamicDirArg). Vue also reads them silently in the rest of a directive's name; there they
+are reported, deliberately stricter, because the name lacks a space or an =, as in :a"b", and HTML
+reports them.
+-- input --
+<template>
+  <a :['b']="c" v-on:[d["e"]].f="g" #[`h`] :[i<j]="k"></a>
+  <a :b"c" l['m']="n" :['o'="p"></a>
+</template>
+-- tree --
+<template> 0..118 open-end 10 end-tag 107..118
+  "\n  " 10..13
+  <a> 13..69 open-end 65 end-tag 65..69
+    @:['b'] 16..26 value 24..25 "c"
+    @v-on:[d["e"]].f 27..46 value 44..45 "g"
+    @#[`h`] 47..53
+    @:[i<j] 54..64 value 62..63 "k"
+  "\n  " 69..72
+  <a> 72..106 open-end 102 end-tag 102..106
+    @:b"c" 75..80
+    @l['m'] 81..91 value 89..90 "n"
+    @:['o' 92..101 value 99..100 "p"
+  "\n" 106..107
+"\n" 118..119
+-- errors --
+77..78 unexpected-character-in-attribute-name "\""
+79..80 unexpected-character-in-attribute-name "\""
+83..84 unexpected-character-in-attribute-name "'"
+85..86 unexpected-character-in-attribute-name "'"
+92..97 missing-dynamic-argument-end ":['o'"

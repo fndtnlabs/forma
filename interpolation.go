@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const escapeParities = 2
+
 type decodedText struct {
 	text     string
 	starts   []int
@@ -38,19 +40,6 @@ type splitQuotes struct {
 
 func opensInterpolation(b *builder) bool {
 	return strings.HasPrefix(b.source[b.pos:], b.expressions.interpolation.Open)
-}
-
-func (b *builder) lexValue(done func() bool) {
-	for b.pos < len(b.source) && !done() {
-		if b.expressions.interpolation.Attributes &&
-			strings.HasPrefix(b.source[b.pos:], b.expressions.interpolation.Open) {
-			b.lexInterpolation(done)
-
-			continue
-		}
-
-		b.pos++
-	}
 }
 
 func (b *builder) readInterpolation(content readMode) *Expression {
@@ -106,30 +95,30 @@ func neverDone() bool {
 	return false
 }
 
-func (quotes *lexQuotes) openComment(source string, offset int) int {
-	if quotes.quote != 0 || quotes.comment == "" ||
-		!strings.HasPrefix(source[offset:], quotes.comment) {
+func (q *lexQuotes) openComment(source string, offset int) int {
+	if q.quote != 0 || q.comment == "" ||
+		!strings.HasPrefix(source[offset:], q.comment) {
 		return offset
 	}
 
-	quotes.commented = true
+	q.commented = true
 
-	return offset + len(quotes.comment)
+	return offset + len(q.comment)
 }
 
-func (quotes *lexQuotes) skip(source string, offset int) int {
+func (q *lexQuotes) skip(source string, offset int) int {
 	if offset >= len(source) {
 		return offset
 	}
 
 	switch character := source[offset]; {
-	case character == '\\' && quotes.quotes != "":
+	case character == '\\' && q.quotes != "":
 		return min(offset+len("\\x"), len(source))
-	case character == quotes.quote:
-		quotes.quote = 0
-	case !quotes.commented && quotes.quote == 0 &&
-		strings.IndexByte(quotes.quotes, character) >= 0:
-		quotes.quote = character
+	case character == q.quote:
+		q.quote = 0
+	case !q.commented && q.quote == 0 &&
+		strings.IndexByte(q.quotes, character) >= 0:
+		q.quote = character
 	default:
 	}
 
@@ -143,7 +132,7 @@ func (b *builder) tagStartAt(offset int) bool {
 
 	next := b.source[offset+1]
 
-	return isAlpha(next) || next == '/' || next == '!' || next == '?'
+	return isLetter(next) || next == '/' || next == '!' || next == '?'
 }
 
 func (b *builder) rawInterpolation(content *readMode, code int) int {
@@ -161,17 +150,17 @@ func (b *builder) rawInterpolation(content *readMode, code int) int {
 
 func (b *builder) rawTextEnd(content *readMode) int {
 	start := b.pos
-	defer func() {
-		b.pos = start
-	}()
-
-	for ; b.pos < len(b.source); b.pos++ {
-		if b.rawEndAhead(content) {
-			return b.pos
-		}
+	if start < b.rawEnd {
+		return b.rawEnd
 	}
 
-	return len(b.source)
+	for b.pos < len(b.source) && !b.rawEndAhead(content) {
+		b.pos++
+	}
+
+	b.rawEnd, b.pos = b.pos, start
+
+	return b.rawEnd
 }
 
 func (b *builder) interpolationEnd(text string, from int) int {
@@ -202,22 +191,22 @@ func (b *builder) interpolationEnd(text string, from int) int {
 	return -1
 }
 
-func (quotes *splitQuotes) outside(character byte) bool {
-	toggles := strings.IndexByte(quotes.quotes, character) >= 0 && quotes.escapes%2 == 0
+func (q *splitQuotes) outside(character byte) bool {
+	toggles := strings.IndexByte(q.quotes, character) >= 0 && q.escapes%escapeParities == 0
 	outside := false
 
 	switch {
-	case toggles && quotes.quote == 0:
-		quotes.quote = character
-	case toggles && quotes.quote == character:
-		quotes.quote = 0
+	case toggles && q.quote == 0:
+		q.quote = character
+	case toggles && q.quote == character:
+		q.quote = 0
 	default:
-		outside = quotes.quote == 0
+		outside = q.quote == 0
 	}
 
-	quotes.escapes++
+	q.escapes++
 	if character != '\\' {
-		quotes.escapes = 0
+		q.escapes = 0
 	}
 
 	return outside
@@ -241,8 +230,8 @@ func (b *builder) interpolateValue(written *Attribute, value Span) {
 	settleValue(written, b.interpolatedNodes(value, interpolating{site: inAttribute, raw: raw}))
 }
 
-func (b *builder) inUndecoded() bool {
-	return b.rules.undecodedWithin != nil && b.within(b.rules.undecodedWithin)
+func (b *builder) decodesNothingWithin(element *Element) bool {
+	return b.rules.undecodedWithin != nil && b.rules.undecodedWithin(element)
 }
 
 func (b *builder) checkInterpolatedValue(value Span) {
@@ -368,7 +357,7 @@ func (b *builder) interpolateWithin(node Node, raw bool) {
 
 		current.Children = b.interpolateRuns(current.Children, interpolating{
 			segmented: current.Content == EscapableRawText,
-			raw:       raw || b.rules.undecodedWithin != nil && b.rules.undecodedWithin(current),
+			raw:       raw || b.decodesNothingWithin(current),
 		})
 	case *Block:
 		for index := range current.Branches {
@@ -385,6 +374,7 @@ func (b *builder) interpolatedNodes(span Span, context interpolating) []Node {
 
 	var nodes []Node
 
+	unclosed := unclosedInterpolations{syntax: syntax, text: b.source[:span.End], from: span.Start}
 	pending := pendingText{decoded: &decoded, span: Span{-1, -1}}
 	flush := func() {
 		if pending.span.Start >= 0 {
@@ -403,7 +393,7 @@ func (b *builder) interpolatedNodes(span Span, context interpolating) []Node {
 		piece := decoded.text[:segment]
 
 		for from < segment {
-			found, ok := b.nextInterpolation(&decoded, piece, from, span.End)
+			found, ok := b.nextInterpolation(&decoded, piece, from, &unclosed)
 			if !ok {
 				break
 			}
@@ -433,7 +423,8 @@ func (b *builder) interpolatedNodes(span Span, context interpolating) []Node {
 func (b *builder) nextInterpolation(
 	decoded *decodedText,
 	piece string,
-	from, limit int,
+	from int,
+	unclosed *unclosedInterpolations,
 ) (Span, bool) {
 	syntax := &b.expressions.interpolation
 
@@ -446,7 +437,7 @@ func (b *builder) nextInterpolation(
 
 	end := b.interpolationEnd(piece, open+len(syntax.Open))
 	if end < 0 {
-		b.reportUnclosedInterpolation(decoded.starts[open], limit)
+		b.reportUnclosedInterpolation(decoded.starts[open], unclosed)
 
 		return Span{}, false
 	}
@@ -454,16 +445,16 @@ func (b *builder) nextInterpolation(
 	return Span{open, end}, true
 }
 
-func (pending *pendingText) add(from, until int) {
+func (p *pendingText) add(from, until int) {
 	if from >= until {
 		return
 	}
 
-	if pending.span.Start < 0 {
-		pending.span.Start = pending.decoded.starts[from]
+	if p.span.Start < 0 {
+		p.span.Start = p.decoded.starts[from]
 	}
 
-	pending.span.End = pending.decoded.ends[until-1]
+	p.span.End = p.decoded.ends[until-1]
 }
 
 func (b *builder) decodedText(span Span, context interpolating) decodedText {
@@ -551,16 +542,64 @@ func (b *builder) decodeQuietly(span Span, site referenceSite) string {
 	return text
 }
 
-func (b *builder) reportUnclosedInterpolation(start, end int) {
-	syntax := &b.expressions.interpolation
-	written := b.source[:end]
+func (b *builder) reportUnclosedInterpolation(start int, unclosed *unclosedInterpolations) {
+	open := unclosed.syntax.Open
+	if strings.HasPrefix(unclosed.text[start:], open) && unclosed.has(start+len(open)) {
+		b.reportCutShort(start, len(unclosed.text))
+	}
+}
 
-	if !strings.HasPrefix(written[start:], syntax.Open) ||
-		b.interpolationEnd(written, start+len(syntax.Open)) >= 0 {
-		return
+type unclosedInterpolations struct {
+	syntax *Interpolation
+	text   string
+	from   int
+	closes []bool
+}
+
+func (u *unclosedInterpolations) has(code int) bool {
+	if u.closes == nil {
+		u.closes = make([]bool, len(u.text)-u.from+1)
+		u.settle()
 	}
 
-	b.reportCutShort(start, end)
+	return !u.closes[code-u.from]
+}
+
+func (u *unclosedInterpolations) settle() {
+	states := escapeParities * (len(u.syntax.Quotes) + 1)
+	before, after := make([]bool, states), make([]bool, states)
+	closesAhead := false
+
+	for index := len(u.text) - 1; index >= u.from; index-- {
+		closesAhead = closesAhead || strings.HasPrefix(u.text[index:], u.syntax.Close)
+
+		for state := range before {
+			before[state] = u.closesFrom(index, state, after, closesAhead)
+		}
+
+		u.closes[index-u.from] = before[0]
+		before, after = after, before
+	}
+}
+
+func (u *unclosedInterpolations) closesFrom(index, state int, after []bool, ahead bool) bool {
+	quotes := splitQuotes{quotes: u.syntax.Quotes, escapes: state % escapeParities}
+	if quote := state / escapeParities; quote > 0 {
+		quotes.quote = quotes.quotes[quote-1]
+	}
+
+	outside, rest := quotes.outside(u.text[index]), u.text[index:]
+
+	switch {
+	case outside && strings.HasPrefix(rest, u.syntax.Close):
+		return true
+	case outside && u.syntax.Comment != "" && strings.HasPrefix(rest, u.syntax.Comment):
+		return ahead
+	default:
+		quote := strings.IndexByte(quotes.quotes, quotes.quote) + 1
+
+		return after[escapeParities*quote+quotes.escapes%escapeParities]
+	}
 }
 
 func (b *builder) reportCutShort(start, end int) {

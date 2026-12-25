@@ -1,34 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const [installed, ...roots] = Bun.argv.slice(2);
-if (installed === undefined || roots.length === 0) {
-  throw new Error("usage: bun angular-reference.ts <folder with @angular/compiler installed> <angular packages folder | components checkout | tokenizer tests | folder of .html>...");
-}
+import { HtmlParser, parseTemplate, VERSION } from "@angular/compiler";
 
-const compiler = await import(resolve(installed, "node_modules/@angular/compiler/fesm2022/compiler.mjs"));
-const { HtmlParser, parseTemplate, VERSION } = compiler;
+import { byteOffset, checkouts, filesIn, tokenizerInputs } from "./inputs.ts";
 
-function walk(root: string, visit: (path: string) => void) {
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-    const path = join(root, entry.name);
-    if (entry.isDirectory()) walk(path, visit);
-    else if (entry.isFile()) visit(path);
-  }
-}
-
-function tokenizerInputs(root: string, found: Map<string, string>) {
-  for (const file of readdirSync(root).filter((name) => name.endsWith(".test")).sort()) {
-    const suite = JSON.parse(readFileSync(join(root, file), "utf-8"));
-    for (const test of [...(suite.tests ?? []), ...(suite.xmlViolationTests ?? [])]) {
-      if (!test.doubleEscaped && (test.initialStates ?? ["Data state"]).includes("Data state")) {
-        found.set(test.input, join(root, file));
-      }
-    }
-  }
-}
-
+const [angular, components] = checkouts("angular", "components");
+const roots = [join(angular, "packages"), components];
 const specFolders = ["packages/compiler/test/ml_parser", "packages/compiler/test/render3"];
 
 function literals(code: string) {
@@ -71,23 +49,14 @@ function literals(code: string) {
 
 function inputs() {
   const found = new Map<string, string>();
-  for (const root of roots) {
-    if (readdirSync(root).some((name) => name.endsWith(".test"))) {
-      tokenizerInputs(root, found);
-      continue;
+  for (const path of roots.flatMap(filesIn)) {
+    if (path.endsWith(".html")) found.set(readFileSync(path, "utf-8"), path);
+    else if (path.endsWith("_spec.ts") && specFolders.some((folder) => path.includes(folder))) {
+      for (const literal of literals(readFileSync(path, "utf-8"))) found.set(literal, path);
     }
-    walk(root, (path) => {
-      if (path.endsWith(".html")) found.set(readFileSync(path, "utf-8"), path);
-      else if (path.endsWith("_spec.ts") && specFolders.some((folder) => path.includes(folder))) {
-        for (const literal of literals(readFileSync(path, "utf-8"))) found.set(literal, path);
-      }
-    });
   }
+  for (const [input, path] of tokenizerInputs()) found.set(input, path);
   return found;
-}
-
-function byteOffset(text: string, index: number) {
-  return Buffer.byteLength(text.slice(0, index), "utf-8");
 }
 
 const semantic = [
@@ -157,10 +126,6 @@ for (const [source, path] of inputs()) {
   } catch (error: any) {
     failures = [{ phase: "crash", message: String(error?.message).split("\n")[0], start: 0, end: 0 }];
   }
-  const origin = roots.reduce((best, root) => {
-    const candidate = relative(join(root, ".."), path);
-    return candidate.length < best.length ? candidate : best;
-  }, path);
   const errors = failures.filter(counts).map((failure) => [failure.start, failure.end]);
-  console.log(JSON.stringify({ dialect: "angular", source, errors, origin, failures }));
+  console.log(JSON.stringify({ dialect: "angular", source, errors, origin: path, failures }));
 }

@@ -11,7 +11,3 @@ func HTML() *Dialect {
 		BrowserRepairs: true,
 	}
 }
-
-func htmlSelfClosing(tag Tag) bool {
-	return tag.Foreign || tag.Rendering != RenderedAsWritten
-}

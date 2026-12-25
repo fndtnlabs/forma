@@ -8,9 +8,9 @@ type Span struct {
 	End   int
 }
 
-// Bounds returns span, so every node that embeds a Span implements [Node].
-func (span Span) Bounds() Span {
-	return span
+// Bounds returns the span itself, so every node that embeds a [Span] implements [Node].
+func (s Span) Bounds() Span {
+	return s
 }
 
 // Node is a node of the tree: *[Element], *[Block], *[Text], *[Expression], *[Comment],
@@ -53,8 +53,8 @@ type Element struct {
 	EndTag *Span
 	// Attributes holds the attributes of the start tag in source order.
 	Attributes []Attribute
-	// Comments holds the // and /* */ comments between the attributes, read with
-	// [Dialect.TagComments].
+	// Comments holds the // and /* */ comments between the name, type arguments and attributes of
+	// the start tag, read with [Dialect.TagComments].
 	Comments []*Comment
 	// Content is the content model that [Dialect.Content] gave the element.
 	Content Content
@@ -191,13 +191,6 @@ type Frontmatter struct {
 	Code Span
 }
 
-// Error is a syntax error: its Code at its Span of the source.
-type Error struct {
-	Span
-
-	Code ErrorCode
-}
-
 func (*Element) node()     {}
 func (*Block) node()       {}
 func (*Text) node()        {}
@@ -208,9 +201,9 @@ func (*Frontmatter) node() {}
 
 // Elements yields every element of the document in source order, including the elements in
 // blocks, in expressions and in attribute values.
-func (document *Document) Elements() iter.Seq[*Element] {
+func (d *Document) Elements() iter.Seq[*Element] {
 	return func(yield func(*Element) bool) {
-		yieldElements(document.Roots, yield)
+		yieldElements(d.Roots, yield)
 	}
 }
 

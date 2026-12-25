@@ -65,7 +65,7 @@ func isSpace(character byte) bool {
 	return character <= ' ' && uint64(spaceBits)>>character&1 != 0
 }
 
-func isAlpha(character byte) bool {
+func isLetter(character byte) bool {
 	return 'a' <= character && character <= 'z' || 'A' <= character && character <= 'Z'
 }
 
@@ -79,7 +79,7 @@ func isHexDigit(character byte) bool {
 }
 
 func isAlphanumeric(character byte) bool {
-	return isAlpha(character) || isDigit(character)
+	return isLetter(character) || isDigit(character)
 }
 
 func oneOf(name string, names ...string) bool {

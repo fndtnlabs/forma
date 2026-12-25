@@ -1,5 +1,12 @@
 package forma
 
+// Error is a syntax error: its Code at its Span of the source.
+type Error struct {
+	Span
+
+	Code ErrorCode
+}
+
 // ErrorCode names a syntax error. Codes that the WHATWG HTML standard defines keep its names;
 // the others follow the same style.
 type ErrorCode string
@@ -38,7 +45,8 @@ const (
 	ErrIncorrectlyOpenedComment ErrorCode = "incorrectly-opened-comment"
 	// ErrInvalidCharacterSequenceAfterDoctypeName is anything but > after the doctype name.
 	ErrInvalidCharacterSequenceAfterDoctypeName ErrorCode = "invalid-character-sequence-after-doctype-name"
-	// ErrInvalidFirstCharacterOfTagName is a < or </ that starts no tag.
+	// ErrInvalidFirstCharacterOfTagName is a < or </ that starts no tag, or in Astro a < that
+	// starts one in code but not in the HTML that Astro renders.
 	ErrInvalidFirstCharacterOfTagName ErrorCode = "invalid-first-character-of-tag-name"
 	// ErrMissingAttributeValue is an equals sign followed by the > that ends the tag, or in
 	// Svelte and Angular by the end of the source.
@@ -64,7 +72,8 @@ const (
 	ErrNullCharacterReference ErrorCode = "null-character-reference"
 	// ErrSurrogateCharacterReference is a numeric reference to a surrogate.
 	ErrSurrogateCharacterReference ErrorCode = "surrogate-character-reference"
-	// ErrUnexpectedCharacterInAttributeName is a quote or < in an attribute name.
+	// ErrUnexpectedCharacterInAttributeName is a quote or < in an attribute name, outside the
+	// dynamic argument of a directive.
 	ErrUnexpectedCharacterInAttributeName ErrorCode = "unexpected-character-in-attribute-name"
 	// ErrUnexpectedCharacterInUnquotedAttributeValue is a quote, <, = or ` in an unquoted value.
 	ErrUnexpectedCharacterInUnquotedAttributeValue ErrorCode = "unexpected-character-in-unquoted-attribute-value"
@@ -119,7 +128,8 @@ const (
 	// such as Svelte's on:click="handler".
 	ErrInvalidDirectiveValue ErrorCode = "invalid-directive-value"
 	// ErrInvalidTagName is an element name that Svelte does not allow, such as <my_tag> or an
-	// unknown <svelte:…>, or an Angular name that ends at its namespace prefix, such as <x:>.
+	// unknown <svelte:…>, an Angular name that ends at its namespace prefix, such as <x:>, or an
+	// Astro name that ends in a dot, such as <A.>.
 	ErrInvalidTagName ErrorCode = "invalid-tag-name"
 	// ErrInvalidUTF8InCode is a byte in JavaScript code, outside strings, templates, regular
 	// expressions and comments, that is not part of a UTF-8 character.
@@ -205,7 +215,7 @@ const (
 	ErrTextInHead ErrorCode = "text-in-head"
 )
 
-// ErrorCodes returns every ErrorCode the parser reports, in a new slice.
+// ErrorCodes returns every [ErrorCode] the parser reports, in a new slice.
 func ErrorCodes() []ErrorCode {
 	return []ErrorCode{
 		ErrAbruptClosingOfEmptyComment,

@@ -12,6 +12,19 @@ import (
 	"github.com/fndtnlabs/forma"
 )
 
+func dialects() map[string]func() *forma.Dialect {
+	return map[string]func() *forma.Dialect{
+		"html":    forma.HTML,
+		"vue":     forma.Vue,
+		"astro":   forma.Astro,
+		"svelte":  forma.Svelte,
+		"angular": forma.Angular,
+		"zero": func() *forma.Dialect {
+			return &forma.Dialect{}
+		},
+	}
+}
+
 func TestDialectFunctionsSeeEachTag(t *testing.T) {
 	t.Parallel()
 
@@ -196,6 +209,105 @@ func TestSvelteDirectiveValuesNeedSvelteExpressions(t *testing.T) {
 		if (len(document.Errors) > 0) != current.errors {
 			t.Errorf("%s: errors %v; want errors %v", name, document.Errors, current.errors)
 		}
+	}
+}
+
+func TestTagNameStarts(t *testing.T) {
+	t.Parallel()
+
+	invalidStart := forma.ErrInvalidFirstCharacterOfTagName
+	unclosed := []forma.ErrorCode{
+		forma.ErrEOFInExpression, invalidStart, forma.ErrUnexpectedCloseBrace,
+	}
+
+	for _, current := range []struct {
+		name    string
+		source  string
+		dialect *forma.Dialect
+		want    parsed
+	}{
+		{
+			"HTML private name", "<p><#A/></p>", forma.HTML(),
+			parsed{`<p>"<#A/>"</>`, []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"HTML underscore", "<p><_A/></p>", forma.HTML(),
+			parsed{`<p>"<_A/>"</>`, []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"Vue private name", "<template><#A/></template>", forma.Vue(),
+			parsed{`<template>"<#A/>"</>`, []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"Vue underscore", "<template><_A/></template>", forma.Vue(),
+			parsed{`<template>"<_A/>"</>`, []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"Astro content", "<p><_A/></p>", forma.Astro(),
+			parsed{`<p>"<_A/>"</>`, []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"Astro fragment in code", "{<><_A/></>}", forma.Astro(),
+			parsed{"{<><_A/></>}", []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"component in code", "{<_A.b/>}", forma.Astro(),
+			parsed{"{<_A.b/>}", nil},
+		},
+		{
+			"component closed in code", "{<$a.b></ $a.b>}", forma.Astro(),
+			parsed{"{<$a.b></ $a.b>}", nil},
+		},
+		{
+			"component with type arguments in code", "{<é.b<T>/>}", forma.Astro(),
+			parsed{"{<é.b<T>/>}", nil},
+		},
+		{
+			"component after space in code", "{<\v_A.b></\ufeff_A.b>}{<_A.b/\v>}", forma.Astro(),
+			parsed{"{<\v_A.b></\ufeff_A.b>}{<_A.b/\v>}", nil},
+		},
+		{
+			"private name in code", "{<#A/>}", forma.Astro(),
+			parsed{"{<#A/>}}", unclosed},
+		},
+		{
+			"private name with a member in code", "{<#A.b/>}", forma.Astro(),
+			parsed{"{<#A.b/>}}", unclosed},
+		},
+		{
+			"digit in code", "{<1/>}", forma.Astro(),
+			parsed{"{<1/>}}", unclosed},
+		},
+		{
+			"name that ends in a dot in code", "{<_./>}", forma.Astro(),
+			parsed{"{<_./>}", []forma.ErrorCode{forma.ErrInvalidTagName}},
+		},
+		{
+			"namespace before a dot", "<A:./>", forma.Astro(),
+			parsed{"<A:.></>", nil},
+		},
+		{
+			"comment after an end tag solidus", "<p><//**/p></p>", forma.Astro(),
+			parsed{"<p>?</>", []forma.ErrorCode{invalidStart}},
+		},
+		{
+			"type parameters at the start of content", "{<a,>() => b</a>}", forma.Astro(),
+			parsed{"{<a,>() => b</a>}", nil},
+		},
+		{
+			"private name in an end tag", "<p></#A></p>", forma.Astro(),
+			parsed{"<p>?</>", []forma.ErrorCode{invalidStart}},
+		},
+	} {
+		t.Run(current.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := parseOutline(current.source, current.dialect)
+			if got.tree != current.want.tree || !slices.Equal(got.errors, current.want.errors) {
+				t.Errorf("%q reads %s %v, want %s %v", current.source, got.tree, got.errors,
+					current.want.tree, current.want.errors)
+			}
+		})
 	}
 }
 

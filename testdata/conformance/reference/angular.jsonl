@@ -1,3 +1,4 @@
+"\u003c!--\n  NOTE: This template has escaped `\\r\\n` line-endings markers that will be converted to real `\\r\\n` line-ending chars when loaded from the test file-system.\n        This conversion happens in the monkeyPatchReadFile() function, which changes `fs.readFile()`.\n--\u003e\n\u003cdiv title=\"abc\\r\\n\ndef\" i18n-title i18n\u003e\\r\\n\n  Some Message\\r\\n\n  {\\r\\n\n    value,\\r\\n\n    select,\\r\\n\n    =0 {\\r\\n\n      zero\\r\\n\n    }\\r\\n\n  }\u003c/div\u003e"
 "should parse @boundary blocks with multiple @error blocks"
 "\u003ca"
 "\u003ca \u003cspan\u003e\u003c/span\u003e"

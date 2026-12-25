@@ -17,20 +17,7 @@ const (
 	inputWithoutNewline = "input without newline"
 )
 
-var update = flag.Bool("update", false, "rewrite the golden files and divergences.txt")
-
-func dialects() map[string]func() *forma.Dialect {
-	return map[string]func() *forma.Dialect{
-		"html":    forma.HTML,
-		"vue":     forma.Vue,
-		"astro":   forma.Astro,
-		"svelte":  forma.Svelte,
-		"angular": forma.Angular,
-		"zero": func() *forma.Dialect {
-			return &forma.Dialect{}
-		},
-	}
-}
+var update = flag.Bool("update", false, "rewrite the goldens and divergences.txt from the output")
 
 type golden struct {
 	comment  string
@@ -85,32 +72,39 @@ func sectionName(line string) (string, bool) {
 	return strings.TrimSpace(trimmed[len("-- ") : len(trimmed)-len(" --")]), true
 }
 
-func (file *golden) format() string {
+func (g *golden) format() string {
 	var result strings.Builder
 
-	result.WriteString(file.comment)
+	result.WriteString(g.comment)
 
-	for _, name := range file.order {
-		fmt.Fprintf(&result, "-- %s --\n%s", name, file.sections[name])
+	for _, name := range g.order {
+		fmt.Fprintf(&result, "-- %s --\n%s", name, g.sections[name])
 	}
 
 	return result.String()
 }
 
-func (file *golden) input() string {
-	if input, ok := file.sections[inputWithoutNewline]; ok {
+func (g *golden) input(tb testing.TB) string {
+	tb.Helper()
+
+	if input, ok := g.sections[inputWithoutNewline]; ok {
 		return strings.TrimSuffix(input, "\n")
 	}
 
-	return file.sections[inputSection]
-}
-
-func (file *golden) set(name, text string) {
-	if _, ok := file.sections[name]; !ok {
-		file.order = append(file.order, name)
+	input, ok := g.sections[inputSection]
+	if !ok {
+		tb.Fatalf("golden has no %q or %q section", inputSection, inputWithoutNewline)
 	}
 
-	file.sections[name] = text
+	return input
+}
+
+func (g *golden) set(name, text string) {
+	if _, ok := g.sections[name]; !ok {
+		g.order = append(g.order, name)
+	}
+
+	g.sections[name] = text
 }
 
 func goldenPaths(tb testing.TB) []string {
@@ -186,7 +180,7 @@ func checkGolden(t *testing.T, path string) {
 	}
 
 	file := readGolden(t, path)
-	document := forma.Parse(file.input(), preset())
+	document := forma.Parse(file.input(t), preset())
 	checkDocument(t, document)
 
 	tree, errors := outline(document), errorList(document)
@@ -206,172 +200,6 @@ func checkGolden(t *testing.T, path string) {
 
 	if errors != file.sections["errors"] {
 		t.Errorf("errors differ\n--- want\n%s--- got\n%s", file.sections["errors"], errors)
-	}
-}
-
-func outline(document *forma.Document) string {
-	var result strings.Builder
-
-	writeNodes(&result, document.Source, document.Roots, 0)
-
-	return result.String()
-}
-
-func writeNodes(result *strings.Builder, source string, nodes []forma.Node, depth int) {
-	for _, node := range nodes {
-		writeNode(result, source, node, depth)
-	}
-}
-
-func writeNode(result *strings.Builder, source string, node forma.Node, depth int) {
-	indent := strings.Repeat("  ", depth)
-
-	switch current := node.(type) {
-	case *forma.Element:
-		writeElement(result, source, current, depth)
-	case *forma.Block:
-		writeBlock(result, source, current, depth)
-	case *forma.Text:
-		fmt.Fprintf(result, "%s%q %s\n", indent, current.Text, spanOf(current.Span))
-	case *forma.Expression:
-		writeExpression(result, source, current, depth)
-	case *forma.Comment:
-		fmt.Fprintf(result, "%s<!--> %s\n", indent, spanOf(current.Span))
-	case *forma.Doctype:
-		fmt.Fprintf(result, "%s<!doctype> %s\n", indent, spanOf(current.Span))
-	case *forma.Frontmatter:
-		fmt.Fprintf(
-			result,
-			"%s--- %s code %s\n",
-			indent,
-			spanOf(current.Span),
-			spanOf(current.Code),
-		)
-	default:
-		fmt.Fprintf(result, "%s? %T\n", indent, node)
-	}
-}
-
-func writeElement(result *strings.Builder, source string, element *forma.Element, depth int) {
-	indent := strings.Repeat("  ", depth)
-	fmt.Fprintf(result, "%s<%s> %s open-end %d", indent, element.Name, spanOf(element.Span),
-		element.OpenEnd)
-
-	if element.SelfClosing {
-		result.WriteString(" self-closing")
-	}
-
-	if element.EndTag != nil {
-		fmt.Fprintf(result, " end-tag %s", spanOf(*element.EndTag))
-	}
-
-	if element.Content != forma.Normal {
-		fmt.Fprintf(result, " %s", contentNames()[element.Content])
-	}
-
-	result.WriteString("\n")
-
-	for _, attribute := range element.Attributes {
-		writeAttribute(result, source, &attribute, depth+1)
-	}
-
-	for _, comment := range element.Comments {
-		fmt.Fprintf(result, "%s  // %s\n", indent, spanOf(comment.Span))
-	}
-
-	writeNodes(result, source, element.Children, depth+1)
-}
-
-func writeBlock(result *strings.Builder, source string, block *forma.Block, depth int) {
-	indent := strings.Repeat("  ", depth)
-	fmt.Fprintf(result, "%s#%s %s", indent, block.Name, spanOf(block.Span))
-
-	if block.Void {
-		result.WriteString(" void")
-	}
-
-	result.WriteString("\n")
-
-	for index := range block.Branches {
-		branch := &block.Branches[index]
-		writeNodes(result, source, branch.Leading, depth+1)
-		fmt.Fprintf(result, "%s  :%s %s name %s header %s %q open-end %d", indent, branch.Name,
-			spanOf(branch.Span), spanOf(branch.NameSpan), spanOf(branch.Header),
-			source[branch.Header.Start:branch.Header.End], branch.OpenEnd)
-
-		if branch.EndTag != nil {
-			fmt.Fprintf(result, " end-tag %s", spanOf(*branch.EndTag))
-		}
-
-		result.WriteString("\n")
-		writeNodes(result, source, branch.Children, depth+2)
-	}
-}
-
-func writeAttribute(
-	result *strings.Builder,
-	source string,
-	attribute *forma.Attribute,
-	depth int,
-) {
-	indent := strings.Repeat("  ", depth)
-	fmt.Fprintf(result, "%s@%s %s", indent, attribute.Name, spanOf(attribute.Span))
-
-	switch {
-	case attribute.Parts != nil:
-		fmt.Fprintf(result, " parts %s", spanOf(attribute.ValueSpan))
-	case attribute.HasValue && attribute.Expression == nil:
-		fmt.Fprintf(result, " value %s %q", spanOf(attribute.ValueSpan), attribute.Value)
-	default:
-	}
-
-	result.WriteString("\n")
-
-	if attribute.Expression != nil {
-		writeExpression(result, source, attribute.Expression, depth+1)
-	}
-
-	writeNodes(result, source, attribute.Parts, depth+1)
-}
-
-func writeExpression(
-	result *strings.Builder,
-	source string,
-	expression *forma.Expression,
-	depth int,
-) {
-	indent := strings.Repeat("  ", depth)
-	fmt.Fprintf(result, "%s{} %s code %s", indent, spanOf(expression.Span), spanOf(expression.Code))
-
-	for _, marker := range []struct {
-		name string
-		set  bool
-	}{
-		{"empty", expression.Empty},
-		{"spread", expression.Spread},
-		{"sole", expression.SoleElement},
-	} {
-		if marker.set {
-			fmt.Fprintf(result, " %s", marker.name)
-		}
-	}
-
-	for _, run := range expression.Markup {
-		fmt.Fprintf(result, " markup %s", spanOf(run))
-	}
-
-	result.WriteString("\n")
-	writeNodes(result, source, expression.Children, depth+1)
-}
-
-func contentNames() map[forma.Content]string {
-	return map[forma.Content]string{
-		forma.Normal:           "normal",
-		forma.Void:             "void",
-		forma.RawText:          "raw-text",
-		forma.EscapableRawText: "escapable-raw-text",
-		forma.PlainText:        "plain-text",
-		forma.Opaque:           "opaque",
 	}
 }
 

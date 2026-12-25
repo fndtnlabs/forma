@@ -17,6 +17,8 @@ const (
 	nextLine           = 0x85
 	hexBase            = 16
 	hexDigits          = "0123456789abcdef"
+	lineBreaks         = "\n\r\u2028\u2029"
+	jsxNamePunctuators = "-.:"
 )
 
 func byteAt(text string, i int) byte {
@@ -68,20 +70,20 @@ func IsIDStart(r rune) bool {
 		!unicode.In(r, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
 }
 
-func IsIDContinue(char rune) bool {
-	if char == zeroWidthNonJoiner || char == zeroWidthJoiner || IsIDStart(char) {
+func IsIDContinue(character rune) bool {
+	if character == zeroWidthNonJoiner || character == zeroWidthJoiner || IsIDStart(character) {
 		return true
 	}
 
 	return unicode.In(
-		char,
+		character,
 		unicode.Mn,
 		unicode.Mc,
 		unicode.Nd,
 		unicode.Pc,
 		unicode.Other_ID_Continue,
 	) &&
-		!unicode.In(char, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
+		!unicode.In(character, unicode.Pattern_Syntax, unicode.Pattern_White_Space)
 }
 
 func isLineSeparator(r rune) bool {
@@ -123,21 +125,14 @@ func spaceLen(text string, i int) int {
 	return size
 }
 
-func skipTrivia(text string, pos int) int {
+func spaceEnd(text string, pos int) int {
 	for pos < len(text) {
-		char := text[pos]
+		character := text[pos]
 
 		switch {
-		case char <= ' ' && asciiSpaces>>char&1 != 0:
+		case character <= ' ' && asciiSpaces>>character&1 != 0:
 			pos++
-		case char == '/':
-			end := commentEnd(text, pos)
-			if end == pos {
-				return pos
-			}
-
-			pos = end
-		case char >= utf8.RuneSelf:
+		case character >= utf8.RuneSelf:
 			size := spaceLen(text, pos)
 			if size == 0 {
 				return pos
@@ -152,20 +147,13 @@ func skipTrivia(text string, pos int) int {
 	return pos
 }
 
-func commentEnd(text string, pos int) int {
-	switch byteAt(text, pos+len("/")) {
-	case '/':
-		return lineCommentEnd(text, pos+len("//"))
-	case '*':
-		end := strings.Index(text[pos+len("/*"):], "*/")
-		if end < 0 {
-			return len(text)
-		}
-
-		return pos + len("/*") + end + len("*/")
-	default:
-		return pos
+func blockCommentClose(text string, pos int) int {
+	end := strings.Index(text[pos:], "*/")
+	if end < 0 {
+		return len(text)
 	}
+
+	return pos + end
 }
 
 func lineCommentEnd(text string, pos int) int {
@@ -217,17 +205,17 @@ func identifierPartLen(text string, pos int) int {
 }
 
 func unicodeLen(text string, i int, valid func(rune) bool) int {
-	char, size := utf8.DecodeRuneInString(text[i:])
-	if char == '\\' {
-		char, size = unicodeEscape(text[i:])
-		if char == '$' || char == '_' {
+	character, size := utf8.DecodeRuneInString(text[i:])
+	if character == '\\' {
+		character, size = unicodeEscape(text[i:])
+		if character == '$' || character == '_' {
 			return size
 		}
-	} else if char < utf8.RuneSelf {
+	} else if character < utf8.RuneSelf {
 		return 0
 	}
 
-	if size == 0 || !valid(char) {
+	if size == 0 || !valid(character) {
 		return 0
 	}
 
@@ -288,6 +276,23 @@ func identifierEnd(text string, pos int) int {
 
 		pos += size
 	}
+}
+
+func JSXNameEnd(text string, pos int) int {
+	for pos < len(text) {
+		width := identifierPartLen(text, pos)
+		if width == 0 && strings.IndexByte(jsxNamePunctuators, text[pos]) >= 0 {
+			width = 1
+		}
+
+		if width == 0 {
+			return pos
+		}
+
+		pos += width
+	}
+
+	return pos
 }
 
 func isReserved(word string) bool {
@@ -430,16 +435,16 @@ func regExpEnd(text string, pos int) int {
 	inClass := false
 
 	for ; pos < len(text); pos++ {
-		switch char := text[pos]; {
+		switch character := text[pos]; {
 		case lineTerminatorLen(text, pos) > 0:
 			return pos
-		case char == '\\' && lineTerminatorLen(text, pos+1) == 0:
+		case character == '\\' && lineTerminatorLen(text, pos+1) == 0:
 			pos++
-		case char == '[':
+		case character == '[':
 			inClass = true
-		case char == ']':
+		case character == ']':
 			inClass = false
-		case char == '/' && !inClass:
+		case character == '/' && !inClass:
 			return flagsEnd(text, pos+len("/"))
 		default:
 		}

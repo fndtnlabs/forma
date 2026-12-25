@@ -2,6 +2,7 @@ package jsscan_test
 
 import (
 	"fmt"
+	"math/bits"
 	"slices"
 	"strings"
 	"testing"
@@ -453,6 +454,7 @@ func FuzzScan(f *testing.F) {
 	for _, seed := range []string{
 		"a<=b", "`a${`b${c}`}`", "/[/]/g", `/\//`, "a?.5:1", "0x1Fn", "'\\\r\n'", "#\\u{61}",
 		"x = a / b / c", "`${", "/*", "\u2028\ufeff", "é\xff",
+		"/*" + strings.Repeat("a", 300) + "*/ b",
 	} {
 		f.Add(seed, uint64(0))
 		f.Add(seed, ^uint64(0))
@@ -460,26 +462,54 @@ func FuzzScan(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, text string, choices uint64) {
 		scanner := jsscan.New(text)
-		previousEnd := 0
+		first := scanByChoice(t, scanner, text, choices)
 
-		for range len(text) + 1 {
-			kind := scanner.Scan()
-			checkToken(t, scanner, text, previousEnd)
+		scanner.Reset(0)
 
-			if kind == jsscan.EOF {
-				checkEOF(t, scanner, text)
+		if second := scanByChoice(t, scanner, text, choices); !slices.Equal(second, first) {
+			t.Errorf("a second scan gives %v, want %v", second, first)
+		}
+	})
+}
 
-				return
-			}
+type scanned struct {
+	kind  jsscan.Kind
+	start int
+	end   int
+}
 
-			choices = rescanByChoice(t, scanner, choices)
+func scanByChoice(
+	t *testing.T,
+	scanner *jsscan.Scanner,
+	text string,
+	choices uint64,
+) []scanned {
+	t.Helper()
 
-			checkToken(t, scanner, text, previousEnd)
-			previousEnd = scanner.End()
+	tokens := []scanned{}
+	previousEnd := 0
+
+	for range len(text) + 1 {
+		kind := scanner.Scan()
+		checkToken(t, scanner, text, previousEnd)
+
+		if kind == jsscan.EOF {
+			checkEOF(t, scanner, text)
+
+			return tokens
 		}
 
-		t.Fatalf("no EOF after %d tokens", len(text)+1)
-	})
+		kind = rescanByChoice(t, scanner, kind, choices)
+		choices = bits.RotateLeft64(choices, -1)
+
+		checkToken(t, scanner, text, previousEnd)
+		previousEnd = scanner.End()
+		tokens = append(tokens, scanned{kind: kind, start: scanner.Start(), end: previousEnd})
+	}
+
+	t.Fatalf("no EOF after %d tokens", len(text)+1)
+
+	return nil
 }
 
 func checkEOF(t *testing.T, scanner *jsscan.Scanner, text string) {
@@ -490,21 +520,26 @@ func checkEOF(t *testing.T, scanner *jsscan.Scanner, text string) {
 	}
 }
 
-func rescanByChoice(t *testing.T, scanner *jsscan.Scanner, choices uint64) uint64 {
+func rescanByChoice(
+	t *testing.T,
+	scanner *jsscan.Scanner,
+	kind jsscan.Kind,
+	choices uint64,
+) jsscan.Kind {
 	t.Helper()
 
 	start := scanner.Start()
 
 	if choices&1 != 0 {
 		scanner.RescanRegExp()
-		scanner.RescanTemplate()
+		kind = scanner.RescanTemplate()
 	}
 
 	if scanner.Start() != start {
 		t.Fatalf("rescan moved the start from %d to %d", start, scanner.Start())
 	}
 
-	return choices>>1 | choices<<63
+	return kind
 }
 
 func checkToken(t *testing.T, scanner *jsscan.Scanner, text string, previousEnd int) {
@@ -556,6 +591,30 @@ export async function load(id: string): Promise<Item | undefined> {
 
 			if slices.Contains(templateStarts, offset) {
 				scanner.RescanTemplate()
+			}
+		}
+	}
+}
+
+func TestScanFromAnyPositionInAnyOrder(t *testing.T) {
+	t.Parallel()
+
+	long := strings.Repeat("x ", 200)
+	text := "//a\n//b\na //" + long + "\n/*" + long + "*/ '" + long + "' `" + long + "`" +
+		strings.Repeat(" ", 400) + "b /**/ /*" + long
+	shared := jsscan.New(text)
+
+	for range 2 {
+		for start := range len(text) {
+			fresh := jsscan.New(text)
+			fresh.Reset(start)
+			shared.Reset(start)
+
+			want := token{fresh.Scan(), fresh.Text()}
+			if got := (token{shared.Scan(), shared.Text()}); got != want ||
+				shared.Start() != fresh.Start() {
+				t.Fatalf("from %d: %v at %d, want %v at %d",
+					start, got, shared.Start(), want, fresh.Start())
 			}
 		}
 	}

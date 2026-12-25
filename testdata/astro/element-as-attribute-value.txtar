@@ -1,0 +1,12 @@
+@astrojs/compiler-rs 0.5.3 parses an element as the value of an attribute, <A b=<c/>/>, but renders
+it as the text [JSX] when A is a component. An element belongs in braces, b={<c/>}, so forma reads
+an unquoted value and reports its <, a deliberate stricter deviation.
+-- input --
+<A b=<c/>/>
+-- tree --
+<A> 0..12 open-end 9
+  @b 3..8 value 5..8 "<c/"
+  "/>\n" 9..12
+-- errors --
+0..9 missing-end-tag "<A b=<c/>"
+5..6 unexpected-character-in-unquoted-attribute-value "<"

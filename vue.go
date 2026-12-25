@@ -35,9 +35,9 @@ func vueVerbatim(tag Tag) bool {
 	return containsAttribute(tag.Attributes, vuePre)
 }
 
-func vueRules() *presetRules {
-	return &presetRules{
-		skipDirectivesAfter: vuePre,
+func vueRules() presetRules {
+	return presetRules{
+		verbatimAttribute: vuePre,
 		leadingLineBreak: func(name string) bool {
 			return oneOf(name, preElement, textareaElement)
 		},

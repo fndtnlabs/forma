@@ -1,0 +1,13 @@
+A / after a < in the frontmatter starts a regular expression, so its ` opens no template and the
+fence below closes the frontmatter, as in @astrojs/compiler-rs 0.5.3.
+-- input --
+---
+const a = 1 </`/.exec(b);
+---
+<p/>
+-- tree --
+--- 0..33 code 3..30
+"\n" 33..34
+<p> 34..38 open-end 38 self-closing
+"\n" 38..39
+-- errors --

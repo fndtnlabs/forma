@@ -1,0 +1,33 @@
+@astrojs/compiler-rs 0.5.3 and TypeScript end the name of a tag where a JSX name ends, so an
+attribute may follow it without space, as in <p{...a}> and <b#c>, and end the name and the unquoted
+value of an attribute at a {. After an attribute the missing space is reported, as before any other attribute, a
+deliberate stricter deviation.
+-- input --
+<p{...a}>x</p>{<A{b} c/>}<A{...">"}/><A b{...">"}/><b#c/><A b=c{d}/>
+-- tree --
+<p> 0..14 open-end 9 end-tag 10..14
+  @ 2..8
+    {} 2..8 code 3..7 spread
+  "x" 9..10
+{} 14..25 code 15..24 sole markup 15..24
+  <A> 15..24 open-end 24 self-closing
+    @ 17..20
+      {} 17..20 code 18..19
+    @c 21..22
+<A> 25..37 open-end 37 self-closing
+  @ 27..35
+    {} 27..35 code 28..34 spread
+<A> 37..51 open-end 51 self-closing
+  @b 40..41
+  @ 41..49
+    {} 41..49 code 42..48 spread
+<b> 51..57 open-end 57 self-closing
+  @#c 53..55
+<A> 57..68 open-end 68 self-closing
+  @b 60..63 value 62..63 "c"
+  @ 63..66
+    {} 63..66 code 64..65
+"\n" 68..69
+-- errors --
+41..41 missing-whitespace-between-attributes ""
+63..63 missing-whitespace-between-attributes ""

@@ -1,0 +1,37 @@
+Svelte ends the parameters of a snippet by counting parentheses, also those in strings, templates,
+regular expressions and comments (5.59.2 phases/1-parse/state/tag.js), so they may stand there as
+long as the count ends at the ) that closes the parameters.
+-- input --
+{#snippet a(b = "()")}{/snippet}
+{#snippet a(b = `(${c()})`, d = /\(\)/)}{/snippet}
+{#snippet a(b = "(", c = ")")}{/snippet}
+{#snippet a(b /* (c) */)}{/snippet}
+{#snippet a(b = "(")}{/snippet}
+{#snippet a(b = ")(")}{/snippet}
+{#snippet a(b, /* ) */ c)}{/snippet}
+-- tree --
+#snippet 0..32
+  :snippet 0..32 name 2..9 header 10..21 "a(b = \"()\")" open-end 22 end-tag 22..32
+"\n" 32..33
+#snippet 33..83
+  :snippet 33..83 name 35..42 header 43..72 "a(b = `(${c()})`, d = /\\(\\)/)" open-end 73 end-tag 73..83
+"\n" 83..84
+#snippet 84..124
+  :snippet 84..124 name 86..93 header 94..113 "a(b = \"(\", c = \")\")" open-end 114 end-tag 114..124
+"\n" 124..125
+#snippet 125..160
+  :snippet 125..160 name 127..134 header 135..149 "a(b /* (c) */)" open-end 150 end-tag 150..160
+"\n" 160..161
+#snippet 161..192
+  :snippet 161..192 name 163..170 header 171..181 "a(b = \"(\")" open-end 182 end-tag 182..192
+"\n" 192..193
+#snippet 193..225
+  :snippet 193..225 name 195..202 header 203..214 "a(b = \")(\")" open-end 215 end-tag 215..225
+"\n" 225..226
+#snippet 226..262
+  :snippet 226..262 name 228..235 header 236..251 "a(b, /* ) */ c)" open-end 252 end-tag 252..262
+"\n" 262..263
+-- errors --
+161..182 invalid-block-tag "{#snippet a(b = \"(\")}"
+193..215 invalid-block-tag "{#snippet a(b = \")(\")}"
+226..252 invalid-block-tag "{#snippet a(b, /* ) */ c)}"

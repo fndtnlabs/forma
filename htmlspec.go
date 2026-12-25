@@ -1,9 +1,6 @@
 package forma
 
-import (
-	"slices"
-	"strings"
-)
+import "slices"
 
 const (
 	documentElement      = "html"
@@ -61,6 +58,8 @@ const (
 	listingElement       = "listing"
 	mainElement          = "main"
 	navElement           = "nav"
+	buttonElement        = "button"
+	noBreakElement       = "nobr"
 	sectionElement       = "section"
 )
 
@@ -190,7 +189,7 @@ func isTableContext(name string) bool {
 }
 
 func nestsBySelf(name string) bool {
-	return oneOf(name, "a", "button", "nobr", selectElement)
+	return oneOf(name, "a", buttonElement, noBreakElement, selectElement)
 }
 
 func dropsLeadingLineBreak(name string) bool {
@@ -226,8 +225,19 @@ func isSpecial(name string, space namespace) bool {
 
 	return closesParagraph(name) && name != dialogElement || isHeadContent(name) ||
 		isVoidElement(name) || isTablePart(name) || isScopeBoundary(name, space) ||
-		oneOf(name, bodyElement, "button", frameElement, framesetElement, headElement, "iframe",
-			keygenElement, "noembed", paramElement, textareaElement)
+		oneOf(
+			name,
+			bodyElement,
+			buttonElement,
+			frameElement,
+			framesetElement,
+			headElement,
+			"iframe",
+			keygenElement,
+			"noembed",
+			paramElement,
+			textareaElement,
+		)
 }
 
 func isMathMLTextIntegrationPoint(name string) bool {
@@ -282,7 +292,7 @@ func breaksOutOfForeignContent(name string, attributes []Attribute) bool {
 		listingElement,
 		menuElement,
 		metaElement,
-		"nobr",
+		noBreakElement,
 		"ol",
 		"p",
 		preElement,
@@ -381,35 +391,6 @@ func isHeading(name string) bool {
 	return len(name) == len("h1") && name[0] == 'h' && '1' <= name[1] && name[1] <= '6'
 }
 
-func unprefixed(name string) string {
-	return name[strings.LastIndexByte(name, ':')+1:]
-}
-
-func isForeignName(name string) bool {
-	switch name {
-	case "altGlyph", "altGlyphDef", "altGlyphItem", "animate", "animateColor", "animateMotion",
-		"animateTransform", "circle", "clipPath", "color-profile", "cursor", "defs", "desc",
-		"discard", "ellipse", "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
-		"feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDistantLight",
-		"feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG", "feFuncR", "feGaussianBlur",
-		"feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset", "fePointLight",
-		"feSpecularLighting", "feSpotLight", "feTile", "feTurbulence", "filter", fontElement,
-		"font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri",
-		foreignObjectElement, "g", "glyph", "glyphRef", "hatch", "hatchpath", "hkern", "image",
-		"line", "linearGradient", "marker", "mask", "mesh", "meshgradient", "meshpatch", "meshrow",
-		"metadata", "missing-glyph", "mpath", "path", "pattern", "polygon", "polyline",
-		"radialGradient", "rect", "set", "solidcolor", "stop", "svg", "switch", "symbol", "text",
-		"textPath", "tref", "tspan", "unknown", "use", "view", "vkern", "annotation",
-		annotationXMLElement, "maction", "math", "merror", "mfrac", "mi",
-		"mmultiscripts", "mn", "mo", "mover", "mpadded", "mphantom", "mprescripts", "mroot",
-		"mrow", "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup", "mtable", "mtd",
-		"mtext", "mtr", "munder", "munderover", "semantics":
-		return true
-	default:
-		return false
-	}
-}
-
 func isVoidElement(name string) bool {
 	switch name {
 	case "area",
@@ -470,6 +451,10 @@ func htmlContent(tag Tag) Content {
 
 		return Normal
 	}
+}
+
+func htmlSelfClosing(tag Tag) bool {
+	return tag.Foreign || tag.Rendering != RenderedAsWritten
 }
 
 func templateContent(tag *Tag) Content {
