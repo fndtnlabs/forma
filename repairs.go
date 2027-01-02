@@ -147,7 +147,7 @@ func (b *builder) closesForBrowser(name string, open *token) bool {
 		closed = true
 	}
 
-	if closesParagraph(name) && b.closesFor("p", ErrImpliedParagraphEnd, open) {
+	if ClosesParagraph(name) && b.closesFor("p", ErrImpliedParagraphEnd, open) {
 		closed = true
 	}
 

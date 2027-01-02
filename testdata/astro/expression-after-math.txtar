@@ -4,15 +4,15 @@
 -- tree --
 <math> 0..13 open-end 6 end-tag 6..13
 {} 13..16 code 14..15
-{} 16..36 code 17..35 markup 22..35
+{} 16..36 code 17..35
   <math> 22..35 open-end 28 end-tag 28..35
-{} 36..55 code 37..54 markup 37..50 markup 50..54
+{} 36..55 code 37..54
   <math> 37..50 open-end 43 end-tag 43..50
   <b> 50..54 open-end 54 self-closing
-{} 55..71 code 56..70 sole markup 56..70
+{} 55..71 code 56..70 sole
   <math> 56..70 open-end 62 end-tag 63..70
     "a" 62..63
-{} 71..86 code 72..85 sole markup 72..85
+{} 71..86 code 72..85 sole
   <math> 72..85 open-end 78 end-tag 78..85
 "\n" 86..87
 -- errors --

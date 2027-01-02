@@ -2,7 +2,6 @@ package forma_test
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/fndtnlabs/forma"
@@ -44,10 +43,6 @@ func BenchmarkParse(b *testing.B) {
 }
 
 func presetOf(path string) func() *forma.Dialect {
-	if strings.HasSuffix(path, ".component.html") {
-		return forma.Angular
-	}
-
 	switch filepath.Ext(path) {
 	case ".vue":
 		return forma.Vue

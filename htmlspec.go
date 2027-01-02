@@ -71,7 +71,9 @@ const (
 	mathNamespace
 )
 
-func closesParagraph(name string) bool {
+// ClosesParagraph reports whether the start tag of an HTML element, given by its lowercase name,
+// makes a browser close an open p.
+func ClosesParagraph(name string) bool {
 	switch name {
 	case addressElement,
 		articleElement,
@@ -117,37 +119,6 @@ func closesParagraph(name string) bool {
 		return true
 	default:
 		return false
-	}
-}
-
-func paragraphClosers() []string {
-	return []string{
-		addressElement,
-		articleElement,
-		asideElement,
-		blockquoteElement,
-		divElement,
-		"dl",
-		fieldsetElement,
-		footerElement,
-		formElement,
-		"h1",
-		"h2",
-		"h3",
-		"h4",
-		"h5",
-		"h6",
-		headerElement,
-		hgroupElement,
-		"hr",
-		mainElement,
-		navElement,
-		"ol",
-		"p",
-		preElement,
-		sectionElement,
-		tableElement,
-		"ul",
 	}
 }
 
@@ -223,7 +194,7 @@ func isSpecial(name string, space namespace) bool {
 		return isScopeBoundary(name, space)
 	}
 
-	return closesParagraph(name) && name != dialogElement || isHeadContent(name) ||
+	return ClosesParagraph(name) && name != dialogElement || isHeadContent(name) ||
 		isVoidElement(name) || isTablePart(name) || isScopeBoundary(name, space) ||
 		oneOf(
 			name,

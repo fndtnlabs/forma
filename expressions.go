@@ -10,11 +10,9 @@ import (
 type expressionSyntax struct {
 	interpolation Interpolation
 	opens         func(b *builder) bool
-	read          func(b *builder, content readMode) *Expression
+	read          func(b *builder) *Expression
 	attribute     func(b *builder, written *Attribute) bool
 	value         func(b *builder, written *Attribute) bool
-	settle        func(b *builder)
-	quotedValues  bool
 	attachments   bool
 	javaScript    bool
 }
@@ -49,25 +47,40 @@ func interpolationSyntax(syntax *Interpolation) expressionSyntax {
 		return expressionSyntax{}
 	}
 
-	result := expressionSyntax{
+	return expressionSyntax{
 		interpolation: *syntax,
 		opens:         opensInterpolation,
-		read:          (*builder).readInterpolation,
-		quotedValues:  syntax.Attributes,
+		read:          readInterpolation,
+	}
+}
+
+func opensInterpolation(b *builder) bool {
+	return strings.HasPrefix(b.source[b.pos:], b.expressions.interpolation.Open)
+}
+
+func readInterpolation(b *builder) *Expression {
+	syntax := &b.expressions.interpolation
+	start, code := b.pos, b.pos+len(syntax.Open)
+
+	length := strings.Index(b.source[code:], syntax.Close)
+	if length < 0 {
+		b.report(start, len(b.source), ErrEOFInExpression)
+		b.pos = len(b.source)
+
+		return &Expression{Span: Span{start, b.pos}, Code: Span{code, b.pos}}
 	}
 
-	if syntax.Decoded {
-		result.settle = (*builder).settleInterpolations
-	}
+	end := code + length
+	b.pos = end + len(syntax.Close)
 
-	return result
+	return &Expression{Span: Span{start, b.pos}, Code: Span{code, end}}
 }
 
 func opensBrace(b *builder) bool {
 	return b.peek(0) == '{'
 }
 
-func readBraces(b *builder, _ readMode) *Expression {
+func readBraces(b *builder) *Expression {
 	return b.braces(b.pos)
 }
 
@@ -102,7 +115,6 @@ type fenceTracker struct {
 
 type codeState struct {
 	expression *Expression
-	runs       []Span
 	tracker    codeTracker
 	tokens     int
 	spread     bool
@@ -112,12 +124,6 @@ type codeState struct {
 	textAfter  bool
 
 	templateValue bool
-}
-
-type markupExpression struct {
-	Expression
-
-	runs [2]Span
 }
 
 func isPunctuator(s *jsscan.Scanner, kind jsscan.Kind, text string) bool {
@@ -183,13 +189,7 @@ func (b *builder) readCode(state *codeState) *Expression {
 }
 
 func (b *builder) newCodeState(span, code Span) codeState {
-	if !b.expressions.javaScript {
-		return codeState{expression: &Expression{Span: span, Code: code}}
-	}
-
-	holder := &markupExpression{Expression: Expression{Span: span, Code: code}}
-
-	return codeState{expression: &holder.Expression, runs: holder.runs[:0], inContent: !b.inTag}
+	return codeState{expression: &Expression{Span: span, Code: code}, inContent: !b.inTag}
 }
 
 func (b *builder) codeValue(opener byte) *Expression {
@@ -289,11 +289,10 @@ func (b *builder) closeCode(s *jsscan.Scanner, state *codeState, codeEnd int) *E
 }
 
 func (b *builder) nest(scanner *jsscan.Scanner, state *codeState) {
-	start := scanner.Start()
-	b.pos = start
+	b.pos = scanner.Start()
 	b.codeTag = b.rules.jsxNames
 
-	nested, ok := b.nested(start, false, b.run)
+	nested, ok := b.nested()
 	b.codeTag = false
 
 	if !ok {
@@ -303,20 +302,11 @@ func (b *builder) nest(scanner *jsscan.Scanner, state *codeState) {
 	}
 
 	if state.tokens == 0 && len(nested) == 1 {
-		element, ok := nested[0].(*Element)
-		state.sole = ok && element.Start == start
+		_, state.sole = nested[0].(*Element)
 	}
 
 	state.markupLed = state.markupLed || state.tokens == 0 && state.inContent
 	state.textAfter = state.markupLed && b.textAfter(nested)
-
-	if b.buildsMarkup(start, nested) {
-		if state.expression.Markup == nil {
-			state.expression.Markup = state.runs
-		}
-
-		state.expression.Markup = append(state.expression.Markup, Span{start, b.pos})
-	}
 
 	state.expression.Children = append(state.expression.Children, nested...)
 	state.tokens++
@@ -337,20 +327,6 @@ func (b *builder) textAfter(nested []Node) bool {
 	element, ok := nested[len(nested)-1].(*Element)
 
 	return ok && element.EndTag != nil && element.End == b.pos && b.rules.readsTextAfter(element)
-}
-
-func (b *builder) buildsMarkup(start int, nested []Node) bool {
-	if b.dialect.Fragments && b.byteAt(b.codeScanner().TriviaEnd(start+len("<"))) == '>' {
-		return true
-	}
-
-	if len(nested) == 0 {
-		return false
-	}
-
-	_, ok := nested[0].(*Element)
-
-	return ok
 }
 
 func (c *codeState) count(scanner *jsscan.Scanner, kind jsscan.Kind) {

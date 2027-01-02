@@ -1,7 +1,6 @@
 package forma
 
 import (
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -86,7 +85,9 @@ func (b *builder) next(content readMode) token {
 	case b.pos >= len(b.source):
 		return token{Span: Span{start, start}, kind: tokenEOF}
 	case b.rawEndAhead(&content):
-		return b.rawEndTag(&content)
+		closing, _ := b.endTag()
+
+		return closing
 	case content.markup && b.peek(0) == '<':
 		if markup, ok := b.markup(); ok {
 			return markup
@@ -94,9 +95,9 @@ func (b *builder) next(content readMode) token {
 
 		b.pos = start
 	case b.opensBlock(&content):
-		return b.blocks.read(b)
+		return b.rules.blocks.read(b)
 	case content.expressions && b.expressions.opens(b):
-		expression := b.expressions.read(b, content)
+		expression := b.expressions.read(b)
 
 		return token{Span: expression.Span, kind: tokenExpression, expression: expression}
 	default:
@@ -128,15 +129,8 @@ func (b *builder) directiveOf(name string) *Directive {
 	return nil
 }
 
-func (b *builder) settleLexedValue(written *Attribute, value Span) {
+func (b *builder) settleText(written *Attribute, value Span) {
 	written.ValueSpan = value
-
-	if b.expressions.interpolation.Attributes {
-		b.interpolateValue(written, value)
-
-		return
-	}
-
 	written.Value = b.decode(value.Start, value.End, inAttribute)
 }
 
@@ -148,22 +142,9 @@ func (b *builder) reportNulls() {
 	}
 }
 
-func (b *builder) rawEndTag(content *readMode) token {
-	if b.rules.rawEnd == nil {
-		closing, _ := b.endTag()
-
-		return closing
-	}
-
-	start := b.pos
-	b.pos += b.rules.rawEnd(b, content.rawEnd)
-
-	return token{Span: Span{start, b.pos}, kind: tokenEnd, name: b.stack.top().element.Name}
-}
-
 func (b *builder) stopsText(content readMode) bool {
 	switch {
-	case content.expressions && b.expressions.opens(b), b.breaksText(&content):
+	case content.expressions && b.expressions.opens(b), b.opensBlock(&content):
 		return true
 	case content.rawEnd != "":
 		return b.rawEndAhead(&content)
@@ -237,8 +218,6 @@ func (b *builder) rawEndAhead(content *readMode) bool {
 	switch name := content.rawEnd; {
 	case name == "" || b.peek(0) != '<':
 		return false
-	case b.rules.rawEnd != nil:
-		return b.rules.rawEnd(b, name) > 0
 	case content.exactEnd:
 		return strings.HasPrefix(b.source[b.pos:], "</"+name+">")
 	default:
@@ -446,8 +425,7 @@ func (b *builder) jsxNameEnd(start int) int {
 }
 
 func (b *builder) endsTagName(offset int) bool {
-	return b.atTagSpace(offset) || b.source[offset] == '/' || b.source[offset] == '>' ||
-		strings.IndexByte(b.rules.tagNameStop, b.source[offset]) >= 0
+	return b.atTagSpace(offset) || b.source[offset] == '/' || b.source[offset] == '>'
 }
 
 func (b *builder) readAttributes(result *token, comments bool) {
@@ -624,7 +602,7 @@ func (b *builder) checkDirective(written *Attribute) {
 
 	b.checkDirectiveName(written, directive)
 
-	if directive.ExpressionValue && b.expressions.quotedValues {
+	if directive.ExpressionValue && b.expressions.value != nil {
 		b.checkExpressionValue(written)
 	}
 }
@@ -731,12 +709,6 @@ func (b *builder) namedAttribute(written *Attribute) {
 }
 
 func (b *builder) attributeNameEnd() {
-	if b.rules.attributeName != nil {
-		b.rules.attributeName(b, b.pos)
-
-		return
-	}
-
 	start, dynamic := b.pos, false
 
 	for ; b.pos < len(b.source) && !b.endsAttributeName(b.pos); b.pos++ {
@@ -759,21 +731,15 @@ func (b *builder) endsAttributeName(offset int) bool {
 }
 
 func (b *builder) attributeValue(written *Attribute) {
-	switch {
-	case b.expressions.value != nil && b.expressions.value(b, written):
-	case b.rules.attributeValue != nil:
-		b.rules.attributeValue(b, written)
-	default:
-		b.htmlValue(written)
+	if b.expressions.value != nil && b.expressions.value(b, written) {
+		return
 	}
-}
 
-func (b *builder) htmlValue(written *Attribute) {
 	start := b.pos
 
 	switch quote := b.peek(0); {
 	case quote == '"' || quote == '\'':
-		b.settleLexedValue(written, b.quoted(quote))
+		b.settleText(written, b.quoted(quote))
 	case quote == '>':
 		written.ValueSpan = Span{start, start}
 
@@ -782,7 +748,7 @@ func (b *builder) htmlValue(written *Attribute) {
 		written.Expression = b.codeValue(quote)
 		written.ValueSpan = written.Expression.Span
 	default:
-		b.settleLexedValue(written, b.unquoted())
+		b.settleText(written, b.unquoted())
 	}
 }
 
@@ -997,20 +963,6 @@ func isExpression(node Node) bool {
 	_, ok := node.(*Expression)
 
 	return ok
-}
-
-func settleValue(written *Attribute, parts []Node) {
-	if slices.ContainsFunc(parts, isExpression) {
-		written.Parts = parts
-
-		return
-	}
-
-	for _, part := range parts {
-		if text, ok := part.(*Text); ok {
-			written.Value += text.Text
-		}
-	}
 }
 
 func containsAttribute(attributes []Attribute, name string) bool {

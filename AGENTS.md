@@ -1,10 +1,10 @@
 # forma
 
-A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup. It builds the tree the source spells and reports where a browser or the framework's compiler would restructure or reject it.
+A strict Go parser for HTML, Vue, Astro and Svelte markup. It builds the tree the source spells and reports where a browser or the framework's compiler would restructure or reject it.
 
 ## Principles
 
-- **Never laxer than the reference.** Every input the dialect's reference rejects for a syntax reason reports at least one error: parse5 (HTML), `@vue/compiler-dom`, `@astrojs/compiler-rs`, `svelte`, `@angular/compiler`. Stricter is allowed only with the reason written in the golden's first lines or in the `divergences.txt` of a suite. An error on valid input is a bug.
+- **Never laxer than the reference.** Every input the dialect's reference rejects for a syntax reason reports at least one error: parse5 (HTML), `@vue/compiler-dom`, `@astrojs/compiler-rs`, `svelte`. Stricter is allowed only with the reason written in the golden's first lines or in the `divergences.txt` of a suite. An error on valid input is a bug.
 - **Literal tree.** Browser repairs are reported, never applied: no popping, moving or renaming nodes.
 - **Parse phase only.** Check what each compiler's parse phase checks; expression code and analysis-phase semantics belong to tools.
 - **Linear time.** No token walks the open elements, their children or the rest of the source: what is open answers from `frameStack` and `surroundings`, and a scan that can run twice over the same text keeps its result by position.
@@ -23,8 +23,8 @@ A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup. It builds th
 | What | Where |
 | --- | --- |
 | What is open, and what stands around it | `frames.go`; the scopes a browser gives it, `scopes.go` |
-| Where an expression ends | `expressions.go`, `operands.go`, `interpolation.go` and `typearguments.go`, over the JavaScript tokens of `internal/jsscan` |
-| The blocks of Svelte and Angular | `blocks.go` opens, branches and closes them; `svelte_blocks.go` and `angular_blocks.go` read their headers |
+| Where an expression ends | `expressions.go`, `operands.go` and `typearguments.go`, over the JavaScript tokens of `internal/jsscan` |
+| The blocks of Svelte | `blocks.go` opens, branches and closes them; `svelte_blocks.go` reads their headers |
 
 - Nested parsing goes through `builder.nested`, which caps the depth and reports `nesting-too-deep`.
 

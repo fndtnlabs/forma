@@ -4,6 +4,7 @@ no open div there, and the div outside stays unclosed.
 <div><></div></>
 -- tree --
 <div> 0..17 open-end 5
+  <> 5..16 open-end 7 end-tag 13..16
   "\n" 16..17
 -- errors --
 0..5 missing-end-tag "<div>"

@@ -5,7 +5,7 @@ the name as written, space included.
 <A . b /* c */ .d<e>/>{<A .b>x</A .b>}<A.b></A .b><a b.c/>
 -- tree --
 <A . b /* c */ .d> 0..22 open-end 22 self-closing
-{} 22..38 code 23..37 sole markup 23..37
+{} 22..38 code 23..37 sole
   <A .b> 23..37 open-end 29 end-tag 30..37
     "x" 29..30
 <A.b> 38..59 open-end 43

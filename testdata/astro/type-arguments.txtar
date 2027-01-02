@@ -11,7 +11,7 @@ Astro expressions are TypeScript, whose parser reads <…> after an operand as t
 <p> 48..63 open-end 51 end-tag 59..63
   {} 51..59 code 52..58
 <p> 63..85 open-end 66 end-tag 81..85
-  {} 66..81 code 67..80 markup 76..80
+  {} 66..81 code 67..80
     <i> 76..80 open-end 80 self-closing
 "\n" 85..86
 -- errors --

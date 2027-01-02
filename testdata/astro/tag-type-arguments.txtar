@@ -2,7 +2,7 @@
 -- input --
 {<A<0>/>}<A<T>>x</A><Foo<{a: 1}> x="1"/><A <T>/><a<>>y</a>
 -- tree --
-{} 0..9 code 1..8 sole markup 1..8
+{} 0..9 code 1..8 sole
   <A> 1..8 open-end 8 self-closing
 <A> 9..20 open-end 15 end-tag 16..20
   "x" 15..16

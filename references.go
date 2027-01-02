@@ -58,7 +58,7 @@ func (b *builder) reference(start, end int, site referenceSite) (string, int) {
 
 	terminated := nameEnd < end && b.source[nameEnd] == ';'
 	if terminated {
-		if value, ok := b.terminatedReference(start, nameEnd); ok {
+		if value, ok := namedReference(b.source[start+1 : nameEnd+1]); ok {
 			return value, nameEnd + 1
 		}
 	}
@@ -76,25 +76,6 @@ func (b *builder) reference(start, end int, site referenceSite) (string, int) {
 	}
 
 	return b.source[start:nameEnd], nameEnd
-}
-
-func (b *builder) terminatedReference(start, nameEnd int) (string, bool) {
-	name := b.source[start+1 : nameEnd+1]
-	if value, ok := b.rules.entities[name]; ok {
-		return value, true
-	}
-
-	if value, ok := namedReference(name); ok {
-		return value, true
-	}
-
-	if b.rules.strictReferences {
-		b.report(start, nameEnd+1, ErrUnknownNamedCharacterReference)
-
-		return b.source[start : nameEnd+1], true
-	}
-
-	return "", false
 }
 
 func (b *builder) legacyReference(start, nameEnd, end int, site referenceSite) (string, int, bool) {

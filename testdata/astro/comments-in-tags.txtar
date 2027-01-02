@@ -19,7 +19,7 @@ tag that starts markup in code. Element.Comments holds those around the attribut
   // 25..29
   "x" 31..32
 "\n" 53..54
-{} 54..81 code 55..80 sole markup 55..80
+{} 54..81 code 55..80 sole
   <A> 55..80 open-end 80 self-closing
     @c 66..71
       {} 68..71 code 69..70

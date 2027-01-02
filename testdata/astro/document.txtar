@@ -22,15 +22,16 @@ const fence = "---"; // ---
   <body> 97..239 open-end 103 end-tag 232..239
     "\n  " 103..106
     <div> 106..148 open-end 111 end-tag 142..148
-      {} 111..133 code 112..132 markup 116..124 markup 127..132
+      {} 111..133 code 112..132
         <b> 116..124 open-end 119 end-tag 120..124
           "x" 119..120
+        <> 127..132 open-end 129 end-tag 129..132
       {} 133..142 code 134..141
     "\n  " 148..151
     <table> 151..209 open-end 158 end-tag 201..209
       <Card> 158..183 open-end 183 self-closing
         @x 164..180
-          {} 166..180 code 167..179 sole markup 167..179
+          {} 166..180 code 167..179 sole
             <div> 167..179 open-end 172 end-tag 173..179
               "y" 172..173
       <my-row> 183..201 open-end 191 end-tag 192..201

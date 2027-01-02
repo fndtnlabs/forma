@@ -2,7 +2,7 @@
 -- input --
 {<A/ >}<A / ><div/ >x
 -- tree --
-{} 0..7 code 1..6 sole markup 1..6
+{} 0..7 code 1..6 sole
   <A> 1..6 open-end 6 self-closing
 <A> 7..13 open-end 13 self-closing
 <div> 13..20 open-end 20 self-closing

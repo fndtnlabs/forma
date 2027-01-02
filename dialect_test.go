@@ -14,11 +14,10 @@ import (
 
 func dialects() map[string]func() *forma.Dialect {
 	return map[string]func() *forma.Dialect{
-		"html":    forma.HTML,
-		"vue":     forma.Vue,
-		"astro":   forma.Astro,
-		"svelte":  forma.Svelte,
-		"angular": forma.Angular,
+		"html":   forma.HTML,
+		"vue":    forma.Vue,
+		"astro":  forma.Astro,
+		"svelte": forma.Svelte,
 		"zero": func() *forma.Dialect {
 			return &forma.Dialect{}
 		},
@@ -68,7 +67,6 @@ func TestExpressionSyntaxes(t *testing.T) {
 	t.Parallel()
 
 	source := "<p>{a}} {{ b }}</p>"
-	angularExpressions := forma.Angular().Expressions
 
 	for name, current := range map[string]struct {
 		expressions forma.Expressions
@@ -81,7 +79,6 @@ func TestExpressionSyntaxes(t *testing.T) {
 		"interpolation pointer":     {&forma.Interpolation{Open: "{{", Close: "}}"}, 1},
 		"interpolation without end": {forma.Interpolation{Open: "{{"}, 0},
 		"Svelte":                    {forma.Svelte().Expressions, 2},
-		"Angular":                   {angularExpressions, 1},
 	} {
 		document := forma.Parse(source, &forma.Dialect{Expressions: current.expressions})
 
@@ -105,23 +102,16 @@ func childExpressions(document *forma.Document) int {
 	return count
 }
 
-func TestDialectCopiesKeepBlocks(t *testing.T) {
+func TestADialectCopyKeepsItsBlocks(t *testing.T) {
 	t.Parallel()
 
-	svelteCopy, angularCopy := *forma.Svelte(), *forma.Angular()
+	const source = "{#if a}b{/if}"
 
-	for name, current := range map[string]struct {
-		dialect *forma.Dialect
-		source  string
-	}{
-		"Svelte copy":  {&svelteCopy, "{#if a}b{/if}"},
-		"Angular copy": {&angularCopy, "@if (a) {b}"},
-	} {
-		document := forma.Parse(current.source, current.dialect)
-		if _, ok := document.Roots[0].(*forma.Block); !ok || len(document.Errors) > 0 {
-			t.Errorf("%s reads %q without its block: %v", name, current.source,
-				document.Errors)
-		}
+	dialect := *forma.Svelte()
+
+	document := forma.Parse(source, &dialect)
+	if _, ok := document.Roots[0].(*forma.Block); !ok || len(document.Errors) > 0 {
+		t.Errorf("a copy of Svelte reads %q without its block: %v", source, document.Errors)
 	}
 }
 
@@ -154,39 +144,6 @@ func TestBrowserRepairsIgnoreNameCase(t *testing.T) {
 
 	if content := forma.HTML().Content(forma.Tag{Name: "SCRIPT"}); content != forma.RawText {
 		t.Errorf("HTML content gives SCRIPT %d, want RawText", content)
-	}
-}
-
-func TestAngularLexerIsApartFromExpressions(t *testing.T) {
-	t.Parallel()
-
-	const source = `<p [a b]="c" title="x {{ y }}"></p>`
-
-	withoutExpressions := forma.Angular()
-	withoutExpressions.Expressions = nil
-	withHTMLLexer := &forma.Dialect{Expressions: forma.Angular().Expressions}
-
-	for name, current := range map[string]struct {
-		dialect    *forma.Dialect
-		attributes int
-		parts      bool
-	}{
-		"Angular without expressions":   {withoutExpressions, 2, false},
-		"Angular expressions with HTML": {withHTMLLexer, 3, true},
-	} {
-		document := forma.Parse(source, current.dialect)
-
-		paragraph, ok := document.Roots[0].(*forma.Element)
-		if !ok {
-			t.Fatalf("%s: %q holds no element", name, source)
-		}
-
-		title := paragraph.Attributes[len(paragraph.Attributes)-1]
-		if len(paragraph.Attributes) != current.attributes ||
-			(title.Parts != nil) != current.parts {
-			t.Errorf("%s: %d attributes, title parts %v; want %d, %v", name,
-				len(paragraph.Attributes), title.Parts != nil, current.attributes, current.parts)
-		}
 	}
 }
 
@@ -392,92 +349,11 @@ func checkCustomDialects(t *testing.T, cases map[string]customCase) {
 	}
 }
 
-func TestCustomInterpolation(t *testing.T) {
-	t.Parallel()
-
-	brackets := func(options forma.Interpolation) *forma.Dialect {
-		options.Open, options.Close = "[[", "]]"
-
-		return &forma.Dialect{Expressions: options}
-	}
-	plain := brackets(forma.Interpolation{})
-
-	checkCustomDialects(t, map[string]customCase{
-		"attribute values": {
-			`<p title="a [[ b ]]"></p>`,
-			brackets(forma.Interpolation{Attributes: true}), plain,
-			parsed{`<p title="a "{ b }></>`, nil},
-		},
-		"attribute value cut short": {
-			`<p title="a [[ b"></p>`,
-			brackets(forma.Interpolation{Attributes: true}), plain,
-			parsed{`<p title></>`, []forma.ErrorCode{forma.ErrMissingInterpolationEnd}},
-		},
-		"attribute value references": {
-			`<a href="?x=1&amp=2 [[ a ]]"></a>`,
-			brackets(forma.Interpolation{Attributes: true}), plain,
-			parsed{`<a href="?x=1&amp=2 "{ a }></>`, nil},
-		},
-		"quotes": {
-			`<p>[[ ']]' ]]</p>`,
-			brackets(forma.Interpolation{Quotes: `'"`}), plain,
-			parsed{`<p>{ ']]' }</>`, nil},
-		},
-		"comment": {
-			`<p>[[ a # don't ]]</p>`,
-			brackets(forma.Interpolation{Quotes: `'`, Comment: "#"}),
-			brackets(forma.Interpolation{Quotes: `'`}),
-			parsed{`<p>{ a # don't }</>`, nil},
-		},
-		"end at a tag": {
-			`<p>[[ a <b>c</b></p>`,
-			brackets(forma.Interpolation{EndsAtTag: true}), plain,
-			parsed{`<p>{ a }<b>"c"</></>`, []forma.ErrorCode{forma.ErrMissingInterpolationEnd}},
-		},
-		"decoded text": {
-			`<p>&#91;&#91; a ]]</p>`,
-			brackets(forma.Interpolation{Decoded: true}), plain,
-			parsed{`<p>{ a }</>`, nil},
-		},
-		"decoded text in a verbatim element": {
-			`<pre>&#91;&#91; a ]]</pre>`,
-			&forma.Dialect{
-				Expressions: brackets(forma.Interpolation{Decoded: true}).Expressions,
-				Verbatim:    verbatimPre,
-			},
-			brackets(forma.Interpolation{Decoded: true}),
-			parsed{`<pre>"[[ a ]]"</>`, nil},
-		},
-		"opener cut by the end of raw text": {
-			"<textarea>{</textarea>",
-			&forma.Dialect{
-				Content:     forma.HTML().Content,
-				Expressions: forma.Interpolation{Open: "{<", Close: ">}", EndsAtTag: true},
-			},
-			&forma.Dialect{
-				Content:     forma.HTML().Content,
-				Expressions: forma.Interpolation{Open: "{<", Close: ">}"},
-			},
-			parsed{"<textarea>{}</>", []forma.ErrorCode{forma.ErrMissingInterpolationEnd}},
-		},
-	})
-}
-
 func TestCustomDialectOptions(t *testing.T) {
 	t.Parallel()
 
-	lists := &forma.Dialect{ImpliedEnds: forma.ImpliedEnds{
-		Closes: map[string][]string{"item": {"item"}},
-	}}
-	paragraphs := &forma.Dialect{ImpliedEnds: forma.ImpliedEnds{
-		Closes:    map[string][]string{"p": {"div"}},
-		HTMLNames: true,
-	}}
 	repairedLists := forma.HTML()
-	repairedLists.ImpliedEnds = forma.ImpliedEnds{
-		Closes:    map[string][]string{"li": {"li"}},
-		HTMLNames: true,
-	}
+	repairedLists.ImpliedEnds = map[string][]string{"li": {"li"}}
 	components := &forma.Dialect{
 		SelfClosing: func(tag forma.Tag) bool {
 			return strings.HasPrefix(tag.Name, "x-")
@@ -491,7 +367,7 @@ func TestCustomDialectOptions(t *testing.T) {
 		},
 	}
 	directives := &forma.Dialect{
-		Expressions: forma.Interpolation{Open: "{{", Close: "}}", Attributes: true},
+		Expressions: forma.Svelte().Expressions,
 		Directives: []forma.Directive{
 			{Prefix: "x-", Named: true, NameEnd: ":", DynamicArgument: true},
 			{Prefix: "on:", Named: true, ExpressionValue: true},
@@ -501,17 +377,9 @@ func TestCustomDialectOptions(t *testing.T) {
 
 	checkCustomDialects(t, map[string]customCase{
 		"implied ends": {
-			"<list><item>a<item>b</item></list>", lists, &forma.Dialect{},
+			"<list><item>a<item>b</item></list>",
+			&forma.Dialect{ImpliedEnds: map[string][]string{"item": {"item"}}}, &forma.Dialect{},
 			parsed{`<list><item>"a"</><item>"b"</></>`, []forma.ErrorCode{forma.ErrImpliedEnd}},
-		},
-		"implied ends of HTML names": {
-			"<P><DIV></DIV><svg><p><div></div></p></svg>",
-			paragraphs,
-			&forma.Dialect{ImpliedEnds: forma.ImpliedEnds{Closes: paragraphs.ImpliedEnds.Closes}},
-			parsed{
-				"<P></><DIV></><svg><p><div></></></>",
-				[]forma.ErrorCode{forma.ErrImpliedParagraphEnd},
-			},
 		},
 		"implied ends with browser repairs": {
 			"<ul><li>a<li>b</li></ul>", repairedLists, forma.HTML(),
@@ -533,7 +401,7 @@ func TestCustomDialectOptions(t *testing.T) {
 			parsed{"<p a></>", nil},
 		},
 		"directives": {
-			`<p x- x-:a x-[b on:click="{{ go }}" on:key="go"></p><pre><i x-></i></pre>`,
+			`<p x- x-:a x-[b on:click="{ go }" on:key="go"></p><pre><i x-></i></pre>`,
 			directives, &forma.Dialect{Expressions: directives.Expressions},
 			parsed{`<p x- x-:a x-[b on:click={ go } on:key></><pre><i x-></></>`, []forma.ErrorCode{
 				forma.ErrMissingDirectiveName, forma.ErrMissingDirectiveName,

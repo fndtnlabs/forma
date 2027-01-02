@@ -44,10 +44,9 @@ type headerCursor struct {
 
 func svelteBlockSyntax() *blockSyntax {
 	return &blockSyntax{
-		opens:  opensSvelteBlock,
-		breaks: opensSvelteBlock,
-		read:   svelteBlockToken,
-		kinds:  svelteBlockKinds(),
+		opens: opensSvelteBlock,
+		read:  svelteBlockToken,
+		kinds: svelteBlockKinds(),
 	}
 }
 
@@ -83,7 +82,7 @@ func svelteSigil(b *builder, open int) int {
 		return -1
 	}
 
-	sigil := b.afterSpace(open+len("{"), jsscan.IsSpace)
+	sigil := b.afterSpace(open + len("{"))
 
 	switch rest := b.source[sigil:]; {
 	case rest == "":
@@ -110,7 +109,7 @@ func svelteBlockToken(b *builder) token {
 	}
 
 	code := b.scanCode(start, tag.nameSpan.End)
-	tag.header = b.header(code.Code, jsscan.IsSpace)
+	tag.header = b.header(code.Code)
 
 	checkSvelteBlockTag(b, tag, code, sigil)
 
@@ -137,7 +136,7 @@ func readBlockName(b *builder, tag *blockTag, start int) {
 		return
 	}
 
-	next := b.afterSpace(end, jsscan.IsSpace)
+	next := b.afterSpace(end)
 
 	word := b.scanWhile(next, len(b.source), isLetter)
 	if b.source[next:word] == ifBlock {

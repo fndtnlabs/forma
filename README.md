@@ -1,6 +1,6 @@
 <div align="center">
   <h1>forma</h1>
-  <p>A strict Go parser for HTML, Vue, Astro, Svelte and Angular markup.</p>
+  <p>A strict Go parser for HTML, Vue, Astro and Svelte markup.</p>
 </div>
 
 **forma** parses markup for Go tools that read and rewrite source: linters, formatters and codemods. Every node carries its byte span, and the tree is the one the source spells, not the one a browser builds. `Parse` never fails: it reports every place where a browser or the framework's compiler would restructure or reject the markup, and is **never laxer than the reference parser** of each language. Expressions inside the markup are delimited, not parsed, and the module has no dependencies outside the standard library.
@@ -40,7 +40,7 @@ li {7 30}
 li {17 29}
 ```
 
-`forma.Vue()`, `forma.Astro()`, `forma.Svelte()` and `forma.Angular()` read the other languages, and a `forma.Dialect`'s fields describe a language of your own.
+`forma.Vue()`, `forma.Astro()` and `forma.Svelte()` read the other languages, and a `forma.Dialect`'s fields describe a language of your own.
 
 ## Documentation
 

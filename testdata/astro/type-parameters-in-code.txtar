@@ -7,9 +7,9 @@ TypeScript does not, nor does forma, a deliberate stricter deviation.
 {a(<T extends B>(b)</T>)}
 -- tree --
 <p> 0..43 open-end 3 end-tag 39..43
-  {} 3..26 code 4..25 markup 20..24
+  {} 3..26 code 4..25
     <i> 20..24 open-end 24 self-closing
-  {} 26..39 code 27..38 sole markup 27..38
+  {} 26..39 code 27..38 sole
     <T> 27..38 open-end 31 end-tag 34..38
       @, 29..30
       "(b)" 31..34

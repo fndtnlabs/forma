@@ -8,15 +8,15 @@ import (
 	"github.com/fndtnlabs/forma/internal/jsscan"
 )
 
-func (b *builder) trimmed(code Span, isSpace func(rune) bool) Span {
-	left := strings.TrimLeftFunc(b.slice(code), isSpace)
+func (b *builder) trimmed(code Span) Span {
+	left := strings.TrimLeftFunc(b.slice(code), jsscan.IsSpace)
 	start := code.End - len(left)
 
-	return Span{start, start + len(strings.TrimRightFunc(left, isSpace))}
+	return Span{start, start + len(strings.TrimRightFunc(left, jsscan.IsSpace))}
 }
 
-func (b *builder) header(code Span, isSpace func(rune) bool) Span {
-	header := b.trimmed(code, isSpace)
+func (b *builder) header(code Span) Span {
+	header := b.trimmed(code)
 	if header.Start == header.End {
 		return Span{code.Start, code.Start}
 	}
@@ -37,12 +37,10 @@ func (b *builder) spaceWidth(offset int, isSpace func(rune) bool) int {
 	return width
 }
 
-func (b *builder) afterSpace(offset int, isSpace func(rune) bool) int {
-	for width := b.spaceWidth(offset, isSpace); width > 0; width = b.spaceWidth(offset, isSpace) {
-		offset += width
-	}
+func (b *builder) afterSpace(offset int) int {
+	rest := b.source[offset:]
 
-	return offset
+	return len(b.source) - len(strings.TrimLeftFunc(rest, jsscan.IsSpace))
 }
 
 func isBlank(text string) bool {

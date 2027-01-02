@@ -4,12 +4,13 @@ A/>} and {< ></>} hold an element or a fragment. Inside markup the < keeps HTML'
 {< A/>}{<
 A/>}{< ></>}{<p>< b/></p>}<p>< b/></p>
 -- tree --
-{} 0..7 code 1..6 sole markup 1..6
+{} 0..7 code 1..6 sole
   <A> 1..6 open-end 6 self-closing
-{} 7..14 code 8..13 sole markup 8..13
+{} 7..14 code 8..13 sole
   <A> 8..13 open-end 13 self-closing
-{} 14..22 code 15..21 markup 15..21
-{} 22..36 code 23..35 sole markup 23..35
+{} 14..22 code 15..21
+  <> 15..21 open-end 18 end-tag 18..21
+{} 22..36 code 23..35 sole
   <p> 23..35 open-end 26 end-tag 31..35
     "< b/>" 26..31
 <p> 36..48 open-end 39 end-tag 44..48

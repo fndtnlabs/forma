@@ -3,9 +3,10 @@ element, whatever the fragment holds.
 -- input --
 {<><b/></>}{<b/>}
 -- tree --
-{} 0..11 code 1..10 markup 1..10
-  <b> 3..7 open-end 7 self-closing
-{} 11..17 code 12..16 sole markup 12..16
+{} 0..11 code 1..10
+  <> 1..10 open-end 3 end-tag 7..10
+    <b> 3..7 open-end 7 self-closing
+{} 11..17 code 12..16 sole
   <b> 12..16 open-end 16 self-closing
 "\n" 17..18
 -- errors --

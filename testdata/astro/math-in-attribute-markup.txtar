@@ -5,17 +5,18 @@
 <math> 0..69 open-end 6 end-tag 62..69
   <mi> 6..24 open-end 24 self-closing
     @a 10..22
-      {} 12..22 code 13..21 sole markup 13..21
+      {} 12..22 code 13..21 sole
         <b> 13..21 open-end 16 end-tag 17..21
           "{" 16..17
   <mi> 24..44 open-end 44 self-closing
     @a 28..42
-      {} 30..42 code 31..41 sole markup 31..41
+      {} 30..42 code 31..41 sole
         <b> 31..41 open-end 34 end-tag 37..41
           "{c}" 34..37
   <mi> 44..62 open-end 62 self-closing
     @a 48..60
-      {} 50..60 code 51..59 markup 51..59
-        "{c}" 53..56
+      {} 50..60 code 51..59
+        <> 51..59 open-end 53 end-tag 56..59
+          "{c}" 53..56
 "\n" 69..70
 -- errors --

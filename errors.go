@@ -49,7 +49,7 @@ const (
 	// starts one in code but not in the HTML that Astro renders.
 	ErrInvalidFirstCharacterOfTagName ErrorCode = "invalid-first-character-of-tag-name"
 	// ErrMissingAttributeValue is an equals sign followed by the > that ends the tag, or in
-	// Svelte and Angular by the end of the source.
+	// Svelte by the end of the source.
 	ErrMissingAttributeValue ErrorCode = "missing-attribute-value"
 	// ErrMissingDoctypeName is a doctype with no name before its >.
 	ErrMissingDoctypeName ErrorCode = "missing-doctype-name"
@@ -85,13 +85,11 @@ const (
 	ErrUnexpectedQuestionMarkInsteadOfTagName ErrorCode = "unexpected-question-mark-instead-of-tag-name"
 	// ErrUnexpectedSolidusInTag is a / in a tag that neither closes it nor ends the source.
 	ErrUnexpectedSolidusInTag ErrorCode = "unexpected-solidus-in-tag"
-	// ErrUnknownNamedCharacterReference is &name; with a name HTML does not define. Angular also
-	// rejects &; and a name that only starts with a legacy reference, such as &ampx;.
+	// ErrUnknownNamedCharacterReference is &name; with a name HTML does not define.
 	ErrUnknownNamedCharacterReference ErrorCode = "unknown-named-character-reference"
 
 	// ErrDuplicateBranch is a block branch written again where it may appear once, or after the
-	// branch that must come last, such as a second {:else} or @else. In Angular's @switch it is
-	// also a second @default and a case after @default never.
+	// branch that must come last, such as a second {:else}.
 	ErrDuplicateBranch ErrorCode = "duplicate-branch"
 	// ErrDuplicateElement is an element that a component may hold only once, such as a second
 	// <svelte:head> or a second instance <script> at the root.
@@ -99,8 +97,7 @@ const (
 	// ErrEmptyTypeArguments is a type argument list with no type after the name of an Astro
 	// start tag, such as <A<>, which Astro's compiler rejects.
 	ErrEmptyTypeArguments ErrorCode = "empty-type-arguments"
-	// ErrEndTagWithoutOpenBlock is a block end tag, such as {/if} or Angular's }, that closes no
-	// open block.
+	// ErrEndTagWithoutOpenBlock is a block end tag, such as {/if}, that closes no open block.
 	ErrEndTagWithoutOpenBlock ErrorCode = "end-tag-without-open-block"
 	// ErrEndTagWithoutOpenElement is an end tag that closes no open element.
 	ErrEndTagWithoutOpenElement ErrorCode = "end-tag-without-open-element"
@@ -109,41 +106,34 @@ const (
 	// ErrEOFInFrontmatter is frontmatter with no closing fence.
 	ErrEOFInFrontmatter ErrorCode = "eof-in-frontmatter"
 	// ErrInvalidAttributeName is a Svelte attribute name that starts with a digit, - or ., or
-	// holds one of ^$@%&#?!|()[]{}*+~;, or an Angular attribute name that starts with a colon or
-	// ends at its namespace prefix, such as :a or xlink:.
+	// holds one of ^$@%&#?!|()[]{}*+~;.
 	ErrInvalidAttributeName ErrorCode = "invalid-attribute-name"
 	// ErrInvalidAttributeShorthand is a Svelte {…} attribute that holds no single identifier, such
 	// as {} or {a.b}.
 	ErrInvalidAttributeShorthand ErrorCode = "invalid-attribute-shorthand"
-	// ErrInvalidBlockTag is a block tag that its language does not allow as written: a space
-	// between { and the sigil of an opening tag, {:else if} or a {:then} or {:catch} with a
-	// pattern, no space after the name, code where the tag takes none or none where it needs
-	// some, or Svelte's own header grammar broken: an each context, index or key, the pattern
-	// after then or catch, or a snippet name and parameters. In Angular it is a block tag without
-	// its {, an incomplete @let, a @default never with a body or after a bodiless @case, an ICU
-	// message without the comma after its switch value or its type or without the { after a case
-	// value, and a tag or block between the cases of an ICU message.
+	// ErrInvalidBlockTag is a block tag that Svelte does not allow as written: a space between {
+	// and the sigil of an opening tag, {:else if} or a {:then} or {:catch} with a pattern, no
+	// space after the name, code where the tag takes none or none where it needs some, or a
+	// broken header: an each context, index or key, the pattern after then or catch, or a snippet
+	// name and parameters.
 	ErrInvalidBlockTag ErrorCode = "invalid-block-tag"
 	// ErrInvalidDirectiveValue is a directive whose value is text rather than one expression,
 	// such as Svelte's on:click="handler".
 	ErrInvalidDirectiveValue ErrorCode = "invalid-directive-value"
 	// ErrInvalidTagName is an element name that Svelte does not allow, such as <my_tag> or an
-	// unknown <svelte:…>, an Angular name that ends at its namespace prefix, such as <x:>, or an
-	// Astro name that ends in a dot, such as <A.>.
+	// unknown <svelte:…>, or an Astro name that ends in a dot, such as <A.>.
 	ErrInvalidTagName ErrorCode = "invalid-tag-name"
 	// ErrInvalidUTF8InCode is a byte in JavaScript code, outside strings, templates, regular
 	// expressions and comments, that is not part of a UTF-8 character.
 	ErrInvalidUTF8InCode ErrorCode = "invalid-utf8-in-code"
 	// ErrMisnestedEndTag is an end tag that closes an element or block whose children are still
-	// open, such as the </div> of <div>{#if a}</div>, the {/if} of {#if a}<div>{/if} or the } of
-	// @if (a) {<div>}.
+	// open, such as the </div> of <div>{#if a}</div> or the {/if} of {#if a}<div>{/if}.
 	ErrMisnestedEndTag ErrorCode = "misnested-end-tag"
-	// ErrMisplacedBlock is a block tag where its language does not allow it: in an attribute
-	// value or a textarea, {@attach} outside a start tag, or Svelte's {@const} outside a block,
-	// component or slotted element, and Angular's @case and @default outside a @switch.
+	// ErrMisplacedBlock is a block tag where Svelte does not allow it: in an attribute value or a
+	// textarea, {@attach} outside a start tag, or {@const} outside a block, component or slotted
+	// element.
 	ErrMisplacedBlock ErrorCode = "misplaced-block"
-	// ErrMisplacedBranch is a branch tag, such as {:else}, outside a block that takes it, or an
-	// Angular branch tag, such as @else, that does not follow the } of a block that takes it.
+	// ErrMisplacedBranch is a branch tag, such as {:else}, outside a block that takes it.
 	ErrMisplacedBranch ErrorCode = "misplaced-branch"
 	// ErrMisplacedDoctype is a doctype after content or inside an element.
 	ErrMisplacedDoctype ErrorCode = "misplaced-doctype"
@@ -156,23 +146,17 @@ const (
 	// ErrMissingDynamicArgumentEnd is a dynamic directive argument with no ], such as Vue's
 	// v-bind:[key.
 	ErrMissingDynamicArgumentEnd ErrorCode = "missing-dynamic-argument-end"
-	// ErrMissingEndTag is an element, block, ICU message or ICU case closed without its end tag,
-	// also where HTML allows leaving it out.
+	// ErrMissingEndTag is an element, fragment or block closed without its end tag, also where
+	// HTML allows leaving it out.
 	ErrMissingEndTag ErrorCode = "missing-end-tag"
-	// ErrMissingInterpolationEnd is an interpolation that a tag, the end of its attribute value
-	// or the end tag of its textarea or title cuts short before its Close, such as Angular's
-	// {{ a <b>.
-	ErrMissingInterpolationEnd ErrorCode = "missing-interpolation-end"
-	// ErrNestingTooDeep is markup nested in an expression, or an ICU message nested in an ICU
-	// case, past 512 levels; the package reads no further.
+	// ErrNestingTooDeep is markup nested in an expression past 512 levels; the package reads no
+	// further.
 	ErrNestingTooDeep ErrorCode = "nesting-too-deep"
 	// ErrUnexpectedCloseBrace is a } that closes no JavaScript expression.
 	ErrUnexpectedCloseBrace ErrorCode = "unexpected-close-brace"
-	// ErrUnexpectedContent is content in an element that takes none, such as <svelte:window>, or
-	// anything but @case and @default blocks, spaces and comments in Angular's @switch.
+	// ErrUnexpectedContent is content in an element that takes none, such as <svelte:window>.
 	ErrUnexpectedContent ErrorCode = "unexpected-content"
-	// ErrUnknownBlock is a block tag whose name its language does not define, such as {#for} or
-	// Angular's @iffy.
+	// ErrUnknownBlock is a block tag whose name Svelte does not define, such as {#for}.
 	ErrUnknownBlock ErrorCode = "unknown-block"
 	// ErrUnquotedAttributeSequence is an unquoted attribute value of text and expressions, such
 	// as Svelte's a=b{c}.
@@ -190,9 +174,8 @@ const (
 	ErrIgnoredContent ErrorCode = "ignored-content"
 	// ErrImpliedEnd is a start tag at which a browser closes open elements, as <li> closes an
 	// open li, <td> an open cell and <div> an open svg; the tree keeps them open. With
-	// Dialect.ImpliedEnds, as in Svelte and Angular, it and ErrImpliedParagraphEnd are also
-	// reported where a compiler closes an element without its end tag, which the tree closes
-	// there too.
+	// Dialect.ImpliedEnds, as in Svelte, it and ErrImpliedParagraphEnd are also reported where a
+	// compiler closes an element without its end tag, which the tree closes there too.
 	ErrImpliedEnd ErrorCode = "implied-end"
 	// ErrImpliedParagraphEnd is a start tag at which a browser closes an open p.
 	ErrImpliedParagraphEnd ErrorCode = "implied-paragraph-end"
@@ -274,7 +257,6 @@ func ErrorCodes() []ErrorCode {
 		ErrMissingDirectiveName,
 		ErrMissingDynamicArgumentEnd,
 		ErrMissingEndTag,
-		ErrMissingInterpolationEnd,
 		ErrNestingTooDeep,
 		ErrUnexpectedCloseBrace,
 		ErrUnexpectedContent,

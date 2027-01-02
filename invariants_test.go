@@ -1,7 +1,6 @@
 package forma_test
 
 import (
-	"html"
 	"slices"
 	"strings"
 	"testing"
@@ -92,6 +91,8 @@ func (c *checker) node(node forma.Node, parent *forma.Element) {
 	switch current := node.(type) {
 	case *forma.Element:
 		c.element(current, parent)
+	case *forma.Fragment:
+		c.fragment(current, parent)
 	case *forma.Block:
 		c.block(current, parent)
 	case *forma.Text:
@@ -108,6 +109,31 @@ func (c *checker) node(node forma.Node, parent *forma.Element) {
 	default:
 		c.t.Errorf("unknown node %T", node)
 	}
+}
+
+func (c *checker) fragment(fragment *forma.Fragment, parent *forma.Element) {
+	opening := forma.Span{Start: fragment.Start, End: fragment.OpenEnd}
+	content := forma.Span{Start: fragment.OpenEnd, End: fragment.End}
+
+	if !c.within("fragment tag", opening, fragment.Span) {
+		return
+	}
+
+	c.prefixed("fragment tag", opening, "<")
+
+	if fragment.EndTag != nil {
+		if !c.within("fragment end tag", *fragment.EndTag, content) ||
+			fragment.EndTag.End != fragment.End {
+			c.t.Errorf("end tag %v of a fragment is not at its end", *fragment.EndTag)
+
+			return
+		}
+
+		c.prefixed("fragment end tag", *fragment.EndTag, "</")
+		content.End = fragment.EndTag.Start
+	}
+
+	c.nodes(fragment.Children, content, parent)
 }
 
 func (c *checker) block(block *forma.Block, parent *forma.Element) {
@@ -145,24 +171,10 @@ func (c *checker) branches(block *forma.Block, parent *forma.Element) {
 			c.t.Errorf("branch %s at %d overlaps the one before it", branch.Name, branch.Start)
 		}
 
-		c.leading(branch, forma.Span{Start: previous, End: branch.Start}, parent)
-
 		previous = branch.End
 
 		c.branch(branch, parent)
 	}
-}
-
-func (c *checker) leading(branch *forma.Branch, gap forma.Span, parent *forma.Element) {
-	for _, node := range branch.Leading {
-		switch node.(type) {
-		case *forma.Text, *forma.Comment:
-		default:
-			c.t.Errorf("branch %s at %d leads with %T", branch.Name, branch.Start, node)
-		}
-	}
-
-	c.nodes(branch.Leading, gap, parent)
 }
 
 func (c *checker) branch(branch *forma.Branch, parent *forma.Element) {
@@ -173,8 +185,12 @@ func (c *checker) branch(branch *forma.Branch, parent *forma.Element) {
 		return
 	}
 
-	if branch.Header.Start < branch.NameSpan.End && branch.NameSpan.Start < branch.Header.End {
-		c.t.Errorf("header %v of branch %s overlaps its name", branch.Header, branch.Name)
+	if branch.Header.Start < branch.NameSpan.End {
+		c.t.Errorf(
+			"header %v of branch %s precedes or overlaps its name",
+			branch.Header,
+			branch.Name,
+		)
 	}
 
 	written := strings.Join(strings.Fields(c.slice(branch.NameSpan)), " ")
@@ -273,7 +289,7 @@ func triviaEnd(text string) int {
 
 func (c *checker) closesItself(element *forma.Element) bool {
 	opening := c.slice(forma.Span{Start: element.Start, End: element.OpenEnd})
-	if !strings.HasSuffix(opening, "/>") {
+	if !strings.HasSuffix(opening, "/>") || c.endsInside(element) {
 		return false
 	}
 
@@ -419,74 +435,12 @@ func (c *checker) expression(expression *forma.Expression, parent *forma.Element
 	written := c.slice(expression.Span)
 
 	opener, ok := c.document.Dialect.Expressions.(forma.Interpolation)
-	if ok && !strings.HasPrefix(written, opener.Open) &&
-		(!opener.Decoded || !strings.HasPrefix(html.UnescapeString(written), opener.Open)) ||
+	if ok && !strings.HasPrefix(written, opener.Open) ||
 		!ok && !strings.HasPrefix(written, "{") && !strings.HasPrefix(written, "`") {
 		c.t.Errorf("expression %q opens with no delimiter", written)
 	}
 
-	c.markup(expression)
 	c.nodes(expression.Children, expression.Code, parent)
-}
-
-func (c *checker) markup(expression *forma.Expression) {
-	previous := expression.Code.Start
-
-	for _, run := range expression.Markup {
-		if run.Start < previous || !c.within("markup run", run, expression.Code) {
-			c.t.Errorf("markup run %v overlaps the one before or leaves the code", run)
-
-			return
-		}
-
-		c.run(expression, run)
-		previous = run.End
-	}
-
-	for _, child := range expression.Children {
-		element, ok := child.(*forma.Element)
-		if ok && !slices.ContainsFunc(expression.Markup, func(run forma.Span) bool {
-			return run.Start <= element.Start && element.End <= run.End
-		}) {
-			c.t.Errorf("nested element %s at %d lies in no markup run", element.Name,
-				element.Start)
-		}
-	}
-}
-
-func (c *checker) run(expression *forma.Expression, run forma.Span) {
-	inside := nodesWithin(expression.Children, run)
-
-	opened := c.slice(run)[1:]
-	if strings.HasPrefix(opened[triviaEnd(opened):], ">") {
-		if len(inside) > 0 && inside[len(inside)-1].Bounds().End > run.End {
-			c.t.Errorf("fragment run %v ends before its last node", run)
-		}
-
-		return
-	}
-
-	if len(inside) != 1 || inside[0].Bounds() != run {
-		c.t.Errorf("markup run %v is not the span of one element", run)
-
-		return
-	}
-
-	if _, ok := inside[0].(*forma.Element); !ok {
-		c.t.Errorf("markup run %v holds no element", run)
-	}
-}
-
-func nodesWithin(nodes []forma.Node, outer forma.Span) []forma.Node {
-	inside := []forma.Node{}
-
-	for _, node := range nodes {
-		if bounds := node.Bounds(); outer.Start <= bounds.Start && bounds.End <= outer.End {
-			inside = append(inside, node)
-		}
-	}
-
-	return inside
 }
 
 func (c *checker) reachable() {
@@ -504,42 +458,15 @@ func (c *checker) reachable() {
 
 	markNodes(c.document.Roots, mark)
 
-	for offset := len(source) - len(strings.TrimPrefix(source, "\uFEFF")); offset < len(source); {
-		if covered[offset] {
-			offset++
+	markup := strings.TrimPrefix(source, "\uFEFF")
 
-			continue
-		}
-
-		width := c.unreachableWidth(source[offset:])
-		if width == 0 {
+	for offset := len(source) - len(markup); offset < len(source); offset++ {
+		if !covered[offset] && source[offset] != '\r' && source[offset] != '\n' {
 			c.t.Errorf("byte %d %q is in no node", offset, source[offset])
 
 			return
 		}
-
-		offset += width
 	}
-}
-
-func (c *checker) unreachableWidth(rest string) int {
-	fragments := []string{"</>", "<>"}
-	if !c.document.Dialect.Fragments {
-		fragments = nil
-	}
-
-	for _, prefix := range append(fragments, " ", "\t", "\n", "\v", "\f", "\r", "\u00a0") {
-		if strings.HasPrefix(rest, prefix) {
-			return len(prefix)
-		}
-	}
-
-	if tagSpace := c.document.Dialect.TagSpace; tagSpace != nil && '\t' <= rest[0] &&
-		rest[0] <= ' ' && tagSpace(rune(rest[0])) {
-		return 1
-	}
-
-	return 0
 }
 
 func markNodes(nodes []forma.Node, mark func(forma.Span)) {
@@ -547,6 +474,8 @@ func markNodes(nodes []forma.Node, mark func(forma.Span)) {
 		switch current := node.(type) {
 		case *forma.Element:
 			markElement(current, mark)
+		case *forma.Fragment:
+			markFragment(current, mark)
 		case *forma.Block:
 			markBranches(current, mark)
 		default:
@@ -569,10 +498,19 @@ func markElement(element *forma.Element, mark func(forma.Span)) {
 	markNodes(element.Children, mark)
 }
 
+func markFragment(fragment *forma.Fragment, mark func(forma.Span)) {
+	mark(forma.Span{Start: fragment.Start, End: fragment.OpenEnd})
+
+	if fragment.EndTag != nil {
+		mark(*fragment.EndTag)
+	}
+
+	markNodes(fragment.Children, mark)
+}
+
 func markBranches(block *forma.Block, mark func(forma.Span)) {
 	for index := range block.Branches {
 		branch := &block.Branches[index]
-		markNodes(branch.Leading, mark)
 		mark(forma.Span{Start: branch.Start, End: branch.OpenEnd})
 
 		if branch.EndTag != nil {
@@ -581,4 +519,11 @@ func markBranches(block *forma.Block, mark func(forma.Span)) {
 
 		markNodes(branch.Children, mark)
 	}
+}
+
+func (c *checker) endsInside(element *forma.Element) bool {
+	return slices.ContainsFunc(c.document.Errors, func(found forma.Error) bool {
+		return found.Code == forma.ErrEOFInTag && found.Start >= element.Start &&
+			element.OpenEnd == len(c.document.Source)
+	})
 }

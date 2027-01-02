@@ -9,7 +9,7 @@ deliberate stricter deviation.
   @ 2..8
     {} 2..8 code 3..7 spread
   "x" 9..10
-{} 14..25 code 15..24 sole markup 15..24
+{} 14..25 code 15..24 sole
   <A> 15..24 open-end 24 self-closing
     @ 17..20
       {} 17..20 code 18..19

@@ -13,8 +13,8 @@ func (s Span) Bounds() Span {
 	return s
 }
 
-// Node is a node of the tree: *[Element], *[Block], *[Text], *[Expression], *[Comment],
-// *[Doctype] or *[Frontmatter].
+// Node is a node of the tree: *[Element], *[Fragment], *[Block], *[Text], *[Expression],
+// *[Comment], *[Doctype] or *[Frontmatter].
 type Node interface {
 	// Bounds returns the span of source the node covers.
 	Bounds() Span
@@ -85,14 +85,26 @@ type Attribute struct {
 	ValueSpan Span
 	// Expression holds a {…} attribute or a value that is one expression, as in a={b}.
 	Expression *Expression
-	// Parts holds a value that interpolates expressions, such as Svelte's class="a {b}" or
-	// Angular's title="a {{b}}", as *[Text] and *[Expression] nodes in source order.
+	// Parts holds a value that mixes text and expressions, such as Svelte's class="a {b}", as
+	// *[Text] and *[Expression] nodes in source order.
 	Parts []Node
 }
 
-// Expression is an interpolation, such as Vue's or Angular's {{ }}, or a JavaScript expression,
-// in content or as an attribute. Empty, Spread, SoleElement and Markup describe JavaScript code
-// only.
+// Fragment is a fragment without a name, <>…</>, read with [Dialect.Fragments].
+type Fragment struct {
+	// Span runs from the <> to the end of the </> or, without one, to the end of the source.
+	Span
+
+	// OpenEnd is the offset just past the <>.
+	OpenEnd int
+	// EndTag is the span of the </>, or nil when the source has none.
+	EndTag *Span
+	// Children holds the child nodes.
+	Children []Node
+}
+
+// Expression is an interpolation, such as Vue's {{ }}, or a JavaScript expression, in content or
+// as an attribute. Empty, Spread, SoleElement and Children describe JavaScript code only.
 type Expression struct {
 	// Span covers the expression with its delimiters, such as {{ a }} or {a}.
 	Span
@@ -106,30 +118,21 @@ type Expression struct {
 	Spread bool
 	// SoleElement reports code that is one nested element.
 	SoleElement bool
-	// Markup holds the span of each run of markup that the code nests directly, in source order,
-	// such as an element from its start tag to its end, or a fragment from <> through </>. The
-	// code outside the runs is JavaScript. It is nil when the code nests no markup.
-	Markup []Span
-	// Children holds the markup nested in the code; the children of a fragment take its place.
+	// Children holds the markup that the code nests directly, in source order; the code outside
+	// them is JavaScript.
 	Children []Node
 }
 
-// Block is a control-flow block, such as Svelte's {#if a}…{:else}…{/if} or Angular's
-// @if (a) {…} @else {…}, or a void block tag, such as {@html a} or @let a = 1;. Blocks and
-// elements nest: neither closes while the other is open inside it.
-//
-// An Angular ICU message, such as {count, plural, =0 {none} other {many}}, is a Block named by its
-// type, plural here, with one branch whose Header is the switch value and whose children are its
-// cases. Each case is a Block named by its value, such as =0, with one branch that holds the
-// case's content.
+// Block is a control-flow block of Svelte, such as {#if a}…{:else}…{/if}, or a void block tag,
+// such as {@html a}. Blocks and elements nest: neither closes while the other is open inside it.
 type Block struct {
 	// Span runs from the opening tag to the end of the last branch.
 	Span
 
 	// Name is the name of the opening tag, such as if.
 	Name string
-	// Void reports a block tag with no content and no end tag, such as {@html a}. A Svelte block
-	// tag whose name the syntax does not define is void too.
+	// Void reports a block tag with no content and no end tag, such as {@html a}. A block tag
+	// whose name the syntax does not define is void too.
 	Void bool
 	// Branches holds the branch that the opening tag starts, then each branch that a
 	// continuation tag, such as {:else}, starts, in source order. A void block has one.
@@ -147,19 +150,13 @@ type Branch struct {
 	// NameSpan is the name as written.
 	NameSpan Span
 	// Header is the code that the tag holds, without the spaces around it, such as the a > 1 of
-	// {#if a > 1} or what the parentheses of Angular's @for hold. Without code it is the empty
-	// span at the end of the name. It follows the name, except in an ICU message.
+	// {#if a > 1}. Without code it is the empty span at the end of the name.
 	Header Span
 	// OpenEnd is the offset just past the tag.
 	OpenEnd int
-	// EndTag is the tag that ends the branch: in Svelte the {/if} that ends the last branch, in
-	// Angular the } of each branch. It is nil when the next branch's tag ends the branch, in a
-	// void block, and when the block is closed without one.
+	// EndTag is the tag that ends the block, such as {/if}, in its last branch. It is nil in the
+	// branches before it, in a void block, and when the block is closed without one.
 	EndTag *Span
-	// Leading holds the *[Text] and *[Comment] nodes between the end of the branch before and
-	// this branch's tag, such as the spaces and comment of Angular's } <!-- c --> @else. They lie
-	// inside the block's span and outside both branches'.
-	Leading []Node
 	// Children holds the content of the branch.
 	Children []Node
 }
@@ -192,6 +189,7 @@ type Frontmatter struct {
 }
 
 func (*Element) node()     {}
+func (*Fragment) node()    {}
 func (*Block) node()       {}
 func (*Text) node()        {}
 func (*Expression) node()  {}
@@ -200,7 +198,7 @@ func (*Doctype) node()     {}
 func (*Frontmatter) node() {}
 
 // Elements yields every element of the document in source order, including the elements in
-// blocks, in expressions and in attribute values.
+// fragments, in blocks, in expressions and in attribute values.
 func (d *Document) Elements() iter.Seq[*Element] {
 	return func(yield func(*Element) bool) {
 		yieldElements(d.Roots, yield)
@@ -221,6 +219,8 @@ func yieldNodeElements(node Node, yield func(*Element) bool) bool {
 	switch current := node.(type) {
 	case *Element:
 		return yieldElement(current, yield)
+	case *Fragment:
+		return yieldElements(current.Children, yield)
 	case *Block:
 		return yieldBranchElements(current, yield)
 	case *Expression:

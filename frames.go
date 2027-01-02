@@ -3,6 +3,7 @@ package forma
 type frame struct {
 	element        *Element
 	block          *Block
+	fragment       *Fragment
 	children       *[]Node
 	opener         *frame
 	name           string
@@ -13,9 +14,7 @@ type frame struct {
 	scopes         scopes
 	surroundings   surroundings
 	branches       branchSet
-	fragment       bool
 	verbatim       bool
-	undecoded      bool
 	elsewhere      bool
 	readAsText     bool
 	integratesHTML bool
@@ -34,7 +33,7 @@ type surroundings struct {
 type ancestorSet uint32
 
 func (f *frame) holdsElement() bool {
-	return !f.fragment && f.block == nil
+	return f.element != nil
 }
 
 func (f *frame) foreign() bool {
@@ -50,11 +49,14 @@ func (f *frame) integratesText() bool {
 }
 
 func (f *frame) opening() Span {
-	if f.block != nil {
+	switch {
+	case f.block != nil:
 		return Span{f.block.Start, f.block.Branches[0].OpenEnd}
+	case f.fragment != nil:
+		return Span{f.fragment.Start, f.fragment.OpenEnd}
+	default:
+		return Span{f.element.Start, f.element.OpenEnd}
 	}
-
-	return Span{f.element.Start, f.element.OpenEnd}
 }
 
 type frameName struct {
@@ -70,7 +72,6 @@ type shadowedFrame struct {
 type frameStack struct {
 	frames    []*frame
 	fragments []int
-	blocks    []int
 	depths    map[frameName]int
 	shadowed  []shadowedFrame
 }
@@ -100,12 +101,8 @@ func (s *frameStack) spare() *frame {
 func (s *frameStack) push(opened *frame) {
 	s.frames = append(s.frames, opened)
 
-	switch {
-	case opened.fragment:
+	if opened.fragment != nil {
 		s.fragments = append(s.fragments, len(s.frames))
-	case opened.block != nil:
-		s.blocks = append(s.blocks, len(s.frames))
-	default:
 	}
 }
 
@@ -114,12 +111,8 @@ func (s *frameStack) pop() *frame {
 	top := s.frames[last]
 	s.frames = s.frames[:last]
 
-	switch {
-	case top.fragment:
+	if top.fragment != nil {
 		s.fragments = s.fragments[:len(s.fragments)-1]
-	case top.block != nil:
-		s.blocks = s.blocks[:len(s.blocks)-1]
-	default:
 	}
 
 	if len(s.shadowed) > last {
@@ -147,14 +140,6 @@ func (s *frameStack) indexInFragment(depth int) int {
 	return depth - 1
 }
 
-func (s *frameStack) innermostBlock() int {
-	if len(s.blocks) == 0 {
-		return -1
-	}
-
-	return s.indexInFragment(s.blocks[len(s.blocks)-1])
-}
-
 func (b *builder) openElementIndex(name string) int {
 	if top := b.stack.top(); top != nil && top.holdsElement() &&
 		b.sameName(top.element.Name, name) {
@@ -174,13 +159,14 @@ func (b *builder) openBlockIndex(name string) int {
 
 func (b *builder) openIndex(name frameName) int {
 	for _, open := range b.stack.frames[len(b.stack.shadowed):] {
-		if open.block != nil {
+		switch {
+		case open.block != nil:
 			b.stack.register(frameName{block: true, name: open.block.Name})
-
-			continue
+		case open.fragment != nil:
+			b.stack.register(frameName{})
+		default:
+			b.stack.register(frameName{name: b.comparableName(open.element.Name)})
 		}
-
-		b.stack.register(frameName{name: b.comparableName(open.element.Name)})
 	}
 
 	return b.stack.indexInFragment(b.stack.depths[name])

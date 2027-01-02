@@ -4,10 +4,9 @@ package forma
 // dialect: case-sensitive names, normal content and an end tag or /> for every element, and no
 // expressions, frontmatter, fragments or browser repairs.
 //
-// [HTML], [Vue], [Astro], [Svelte] and [Angular] return a new Dialect on every call; change its
-// fields to customize it. A preset also reads the blocks of its language and checks the rules of
-// its compiler that no field describes, such as Svelte's element placement, and a copy of it keeps
-// them.
+// [HTML], [Vue], [Astro] and [Svelte] return a new Dialect on every call; change its fields to
+// customize it. A preset also reads the blocks of its language and checks the rules of its compiler
+// that no field describes, such as Svelte's element placement, and a copy of it keeps them.
 type Dialect struct {
 	// Names is how element names are cased and matched.
 	Names Names
@@ -33,8 +32,12 @@ type Dialect struct {
 	// SelfClosing reports whether an element may close itself with />; nil lets every element.
 	// It is not asked about void elements, which always may.
 	SelfClosing func(Tag) bool
-	// ImpliedEnds says which start tags close an open element without its end tag.
-	ImpliedEnds ImpliedEnds
+	// ImpliedEnds lists, under the name of an element, the start tags that close it without its
+	// end tag, as a compiler that lets end tags be left out does, when it is the innermost open
+	// element with no block or fragment open inside it. Such a tag reports implied-end, or
+	// implied-paragraph-end when it closes a p. Unlike BrowserRepairs, which only reports, it
+	// shapes the tree; a start tag that both report is reported once.
+	ImpliedEnds map[string][]string
 	// BrowserRepairs reports each place where a browser would restructure the markup; the tree
 	// still spells the source. Its checks compare names ignoring ASCII case, whatever Names is.
 	BrowserRepairs bool
@@ -95,8 +98,7 @@ type Tag struct {
 	// Verbatim reports a tag inside a verbatim element.
 	Verbatim bool
 	// Foreign reports an SVG or MathML element; the children of an HTML integration point, such
-	// as foreignObject, are HTML elements. In [Angular], it reports an element in a namespace:
-	// written with a prefix such as svg:, or inside svg or math and not below a foreignObject.
+	// as foreignObject, are HTML elements.
 	Foreign bool
 	// Rendering is where the element renders, as [Dialect.Rendering] and the preset give it. It
 	// is [RenderedAsWritten] for [Dialect.Rendering] itself and for an end tag.
@@ -124,38 +126,13 @@ type Expressions interface {
 	expressions()
 }
 
-// Interpolation is an expression between fixed delimiters, such as Vue's {{ }}. With only Open
-// and Close set, interpolations are read in content, and each ends at the first Close or,
-// reporting eof-in-expression, at the end of the source.
+// Interpolation is an expression in content between fixed delimiters, such as Vue's {{ }}. It ends
+// at the first Close or, reporting eof-in-expression, at the end of the source.
 type Interpolation struct {
 	// Open opens an interpolation; empty reads none.
 	Open string
 	// Close closes an interpolation; empty reads none.
 	Close string
-	// Attributes also reads interpolations in attribute values, mixed with text as in
-	// title="Hi {{ name }}", into [Attribute.Parts]. One that the end of its value cuts short
-	// reports missing-interpolation-end and is text.
-	Attributes bool
-	// Quotes lists the characters that open and close strings inside an interpolation, such as
-	// ' " and `. Close inside a string does not end the interpolation, and a quote after a
-	// backslash does not close the string. In content, a backslash also keeps the character
-	// after it from starting Close.
-	Quotes string
-	// Comment opens a comment inside an interpolation, such as //, which runs to a later Close and
-	// in which quotes open no string. In content, that Close starts at least one character after
-	// the comment opener.
-	Comment string
-	// EndsAtTag ends an interpolation in content at a tag start, a < followed by a letter, /, !
-	// or ?, and in escapable raw text, such as a textarea, at its end tag. One cut short reports
-	// missing-interpolation-end, or eof-in-expression at the end of the source.
-	EndsAtTag bool
-	// Decoded finds interpolations in decoded text, as Angular's compiler does, so braces
-	// written as character references open and close one; only references that end with a
-	// semicolon are decoded there. In escapable raw text an interpolation does not cross a
-	// reference, and the references inside one are checked. In an attribute value that holds an
-	// interpolation, a reference without its semicolon is reported even before = or a letter or
-	// digit. An interpolation that does not close is text.
-	Decoded bool
 }
 
 // JavaScript is Astro's expression syntax: {…} in content and as attributes, {…} and template
@@ -185,20 +162,8 @@ type Directive struct {
 	DynamicArgument bool
 	// ExpressionValue requires a value to be one expression, as in on:click={go} or
 	// on:click="{go}", or reports invalid-directive-value. It is checked only when
-	// [Dialect.Expressions] reads expressions in quoted attribute values.
+	// [Dialect.Expressions] reads expressions in quoted attribute values, as Svelte's do.
 	ExpressionValue bool
-}
-
-// ImpliedEnds is how a compiler that lets end tags be left out reads them. A start tag listed in
-// Closes under the name of the innermost open element, with no block or fragment open inside it,
-// closes the element and reports implied-end, or implied-paragraph-end when it closes a p.
-// Unlike [Dialect.BrowserRepairs], which only reports, ImpliedEnds shapes the tree; a start tag
-// that both report is reported once. With HTMLNames, the names in Closes are lowercase HTML
-// element names, which close only HTML elements and match ignoring ASCII case. The zero value
-// closes no element.
-type ImpliedEnds struct {
-	Closes    map[string][]string
-	HTMLNames bool
 }
 
 type presetRules struct {
@@ -209,25 +174,17 @@ type presetRules struct {
 	surround          func(b *builder, opened *frame) surroundings
 	closed            func(b *builder, element *Element)
 	text              func(b *builder, at Span)
-	namespaceOf       func(b *builder, written string) namespace
 	rendering         func(b *builder, name string, rendering Rendering) Rendering
-	attributeName     func(b *builder, start int)
-	attributeValue    func(b *builder, written *Attribute)
-	rawEnd            func(b *builder, name string) int
-	undecodedWithin   func(element *Element) bool
 	leadingLineBreak  func(name string) bool
 	readsTextAfter    func(element *Element) bool
-	blocks            func() *blockSyntax
-	tagNameStop       string
+	blocks            *blockSyntax
 	solidusSpace      bool
 	tagTypeArguments  bool
 	jsxNames          bool
 	verbatimAttribute string
-	entities          map[string]string
 	exactRawEnd       bool
 	bareDoctype       bool
 	rejectsCDATA      bool
-	strictReferences  bool
 }
 
 func (b *builder) duplicateKey(attribute *Attribute) string {

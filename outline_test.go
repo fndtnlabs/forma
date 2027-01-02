@@ -27,6 +27,8 @@ func writeNode(result *strings.Builder, source string, node forma.Node, depth in
 	switch current := node.(type) {
 	case *forma.Element:
 		writeElement(result, source, current, depth)
+	case *forma.Fragment:
+		writeFragment(result, source, current, depth)
 	case *forma.Block:
 		writeBlock(result, source, current, depth)
 	case *forma.Text:
@@ -80,6 +82,23 @@ func writeElement(result *strings.Builder, source string, element *forma.Element
 	writeNodes(result, source, element.Children, depth+1)
 }
 
+func writeFragment(
+	result *strings.Builder,
+	source string,
+	fragment *forma.Fragment,
+	depth int,
+) {
+	fmt.Fprintf(result, "%s<> %s open-end %d", strings.Repeat("  ", depth), spanOf(fragment.Span),
+		fragment.OpenEnd)
+
+	if fragment.EndTag != nil {
+		fmt.Fprintf(result, " end-tag %s", spanOf(*fragment.EndTag))
+	}
+
+	result.WriteString("\n")
+	writeNodes(result, source, fragment.Children, depth+1)
+}
+
 func writeBlock(result *strings.Builder, source string, block *forma.Block, depth int) {
 	indent := strings.Repeat("  ", depth)
 	fmt.Fprintf(result, "%s#%s %s", indent, block.Name, spanOf(block.Span))
@@ -92,7 +111,6 @@ func writeBlock(result *strings.Builder, source string, block *forma.Block, dept
 
 	for index := range block.Branches {
 		branch := &block.Branches[index]
-		writeNodes(result, source, branch.Leading, depth+1)
 		fmt.Fprintf(result, "%s  :%s %s name %s header %s %q open-end %d", indent, branch.Name,
 			spanOf(branch.Span), spanOf(branch.NameSpan), spanOf(branch.Header),
 			source[branch.Header.Start:branch.Header.End], branch.OpenEnd)
@@ -152,10 +170,6 @@ func writeExpression(
 		if marker.set {
 			fmt.Fprintf(result, " %s", marker.name)
 		}
-	}
-
-	for _, run := range expression.Markup {
-		fmt.Fprintf(result, " markup %s", spanOf(run))
 	}
 
 	result.WriteString("\n")

@@ -46,13 +46,12 @@ type literalTree struct {
 }
 
 const (
-	astroDialect   = "astro"
-	svelteDialect  = "svelte"
-	angularDialect = "angular"
+	astroDialect  = "astro"
+	svelteDialect = "svelte"
 )
 
 func conformanceDialects() []string {
-	return []string{"html", "vue", astroDialect, svelteDialect, angularDialect}
+	return []string{"html", "vue", astroDialect, svelteDialect}
 }
 
 func TestConformanceReference(t *testing.T) {
@@ -151,8 +150,6 @@ func mustReport(row *referenceRow) bool {
 	preset := dialects()[row.Dialect]()
 
 	switch {
-	case row.Dialect == angularDialect:
-		return len(row.Errors) > 0
 	case row.Dialect == svelteDialect:
 		return len(row.Errors) > 0 && !onlyInCode(forma.Parse(row.Source, preset), row.Errors)
 	case len(row.Errors) > 0:
@@ -253,6 +250,8 @@ func (l *literalTree) addTexts(nodes []forma.Node, parent *forma.Element) {
 		case *forma.Text:
 			l.texts = append(l.texts, current)
 			l.parents[current] = parent
+		case *forma.Fragment:
+			l.addTexts(current.Children, parent)
 		case *forma.Expression:
 			l.addTexts(current.Children, parent)
 		default:

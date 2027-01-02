@@ -111,24 +111,6 @@ func TestParseTimeGrowsLinearly(t *testing.T) {
 		{"block headers with an open pattern", forma.Svelte, 500, func(size int) string {
 			return strings.Repeat("{#await a then /[}", size)
 		}},
-		{"Angular branches", forma.Angular, 500, func(size int) string {
-			return "@if (a) {}" + strings.Repeat("@else if (b) {}", size)
-		}},
-		{"switch cases", forma.Angular, 500, func(size int) string {
-			return "@switch (a) {" + strings.Repeat("@case (b) {}", size) + "}"
-		}},
-		{"braces that close no block", forma.Angular, 500, func(size int) string {
-			return strings.Repeat("<div>", size) + strings.Repeat("}", size)
-		}},
-		{"interpolated attributes of open elements", forma.Angular, 500, func(size int) string {
-			return strings.Repeat(`<b c="{{d}}">`, size)
-		}},
-		{"interpolations in escapable text", forma.Angular, 1000, func(size int) string {
-			return "<textarea>" + strings.Repeat("{{a}}", size) + "</textarea>"
-		}},
-		{"open interpolations between references", forma.Angular, 500, func(size int) string {
-			return "<textarea>" + strings.Repeat("{{a&amp;", size) + "</textarea>"
-		}},
 	}
 
 	for _, test := range tests {

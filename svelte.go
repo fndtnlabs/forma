@@ -15,6 +15,9 @@ const (
 	svelteHead          = "svelte:head"
 	svelteElement       = "svelte:element"
 	svelteAttach        = "@attach"
+	ifBlock             = "if"
+	elseBranch          = "else"
+	elseIfBranch        = "else if"
 	awaitBlock          = "await"
 	eachBlock           = "each"
 	snippetBlock        = "snippet"
@@ -82,7 +85,7 @@ func Svelte() *Dialect {
 		TagComments: true,
 		TagSpace:    jsscan.IsSpace,
 		SelfClosing: svelteSelfClosing,
-		ImpliedEnds: ImpliedEnds{Closes: svelteImpliedEnds()},
+		ImpliedEnds: svelteImpliedEnds(),
 		Rendering:   svelteRendering,
 		rules:       svelteRules(),
 	}
@@ -104,7 +107,7 @@ func svelteRules() presetRules {
 			checkSvelteText(b, at, placement)
 		},
 		rendering:    svelteContextRendering,
-		blocks:       svelteBlockSyntax,
+		blocks:       svelteBlockSyntax(),
 		exactRawEnd:  true,
 		bareDoctype:  true,
 		rejectsCDATA: true,
@@ -114,7 +117,7 @@ func svelteRules() presetRules {
 func svelteExpressionSyntax() *expressionSyntax {
 	return &expressionSyntax{
 		opens: opensBrace,
-		read: func(b *builder, _ readMode) *Expression {
+		read: func(b *builder) *Expression {
 			return svelteBraces(b, b.pos)
 		},
 		attribute: func(b *builder, written *Attribute) bool {
@@ -135,8 +138,7 @@ func svelteExpressionSyntax() *expressionSyntax {
 
 			return true
 		},
-		quotedValues: true,
-		attachments:  true,
+		attachments: true,
 	}
 }
 
@@ -165,7 +167,7 @@ func svelteOmittedEnds() map[string]childRule {
 		"li":            {direct: []string{"li"}},
 		"dt":            terms,
 		"dd":            terms,
-		"p":             {descendant: append(paragraphClosers(), menuElement)},
+		"p":             {descendant: svelteParagraphClosers()},
 		"rt":            annotations,
 		"rp":            annotations,
 		optgroupElement: {descendant: []string{optgroupElement}},
@@ -176,6 +178,38 @@ func svelteOmittedEnds() map[string]childRule {
 		"tr":            {direct: []string{"tr", tbodyElement}},
 		"td":            cells,
 		"th":            cells,
+	}
+}
+
+func svelteParagraphClosers() []string {
+	return []string{
+		addressElement,
+		articleElement,
+		asideElement,
+		blockquoteElement,
+		divElement,
+		"dl",
+		fieldsetElement,
+		footerElement,
+		formElement,
+		"h1",
+		"h2",
+		"h3",
+		"h4",
+		"h5",
+		"h6",
+		headerElement,
+		hgroupElement,
+		"hr",
+		mainElement,
+		menuElement,
+		navElement,
+		"ol",
+		"p",
+		preElement,
+		sectionElement,
+		tableElement,
+		"ul",
 	}
 }
 
@@ -372,9 +406,7 @@ func declaresShadowRoot(b *builder, attributes []Attribute) bool {
 			continue
 		}
 
-		if b.slice(
-			b.trimmed(written.Expression.Code, jsscan.IsSpace),
-		) == shadowRootAttribute {
+		if b.slice(b.trimmed(written.Expression.Code)) == shadowRootAttribute {
 			return true
 		}
 	}
@@ -457,7 +489,7 @@ func svelteBraces(b *builder, open int) *Expression {
 
 func svelteAttribute(b *builder) Attribute {
 	start := b.pos
-	inner := b.afterSpace(start+len("{"), jsscan.IsSpace)
+	inner := b.afterSpace(start + len("{"))
 
 	if name := inner + len(svelteAttach); strings.HasPrefix(b.source[inner:], svelteAttach) &&
 		(name == len(b.source) || !isAlphanumeric(b.source[name])) {
@@ -492,7 +524,7 @@ func attachment(b *builder, start, name int) Attribute {
 }
 
 func shorthand(b *builder, code Span) bool {
-	written := b.trimmed(code, jsscan.IsSpace)
+	written := b.trimmed(code)
 	s := b.codeScanner()
 	s.Reset(written.Start)
 
@@ -597,6 +629,20 @@ func valueParts(b *builder, rejected string, done func() bool) []Node {
 	return parts
 }
 
+func settleValue(written *Attribute, parts []Node) {
+	if slices.ContainsFunc(parts, isExpression) {
+		written.Parts = parts
+
+		return
+	}
+
+	for _, part := range parts {
+		if text, ok := part.(*Text); ok {
+			written.Value += text.Text
+		}
+	}
+}
+
 func svelteDuplicateKey(b *builder, attribute *Attribute) string {
 	name := attribute.Name
 
@@ -617,7 +663,7 @@ func shorthandKey(b *builder, attribute *Attribute) string {
 		return ""
 	}
 
-	return attributeKeyPrefix + b.slice(b.trimmed(attribute.Expression.Code, jsscan.IsSpace))
+	return attributeKeyPrefix + b.slice(b.trimmed(attribute.Expression.Code))
 }
 
 func directiveKey(name string) string {
@@ -807,7 +853,7 @@ func (p *sveltePlacement) surround(b *builder, opened *frame) surroundings {
 	around := b.surroundings()
 
 	switch {
-	case opened.fragment:
+	case opened.fragment != nil:
 	case opened.block != nil:
 		around.parent, around.ancestors = "", 0
 		if opened.block.Name == snippetBlock {
